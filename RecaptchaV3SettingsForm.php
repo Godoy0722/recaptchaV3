@@ -20,7 +20,6 @@ use APP\core\Application;
 use APP\plugins\generic\recaptchaV3\classes\RecaptchaV3Config;
 use APP\plugins\generic\recaptchaV3\classes\RecaptchaV3KeyCheck;
 use APP\template\TemplateManager;
-use PKP\config\Config;
 use PKP\form\Form;
 use PKP\form\validation\FormValidator;
 use PKP\form\validation\FormValidatorCSRF;
@@ -95,16 +94,17 @@ class RecaptchaV3SettingsForm extends Form
     /**
      * @copydoc Form::validate()
      *
-     * Nothing is saved while the built-in v2 is on, or when Google does not
-     * accept the typed keys.
+     * Nothing is saved while a core captcha (reCAPTCHA v2 or ALTCHA) is on,
+     * or when Google does not accept the typed keys.
      */
     public function validate($callHooks = true)
     {
         if (!parent::validate($callHooks)) {
             return false;
         }
-        if (Config::getVar('captcha', 'recaptcha')) {
-            $this->addError('coreRecaptcha', __('plugins.generic.recaptchaV3.settings.coreRecaptchaSaveBlocked'));
+        $coreCaptchas = RecaptchaV3Config::readEnabledCoreCaptchas();
+        if ($coreCaptchas) {
+            $this->addError('coreCaptcha', __('plugins.generic.recaptchaV3.settings.coreCaptchaSaveBlocked', ['settings' => implode(', ', $coreCaptchas)]));
             return false;
         }
 
@@ -143,7 +143,10 @@ class RecaptchaV3SettingsForm extends Form
         $templateMgr->assign([
             'pluginName' => $this->plugin->getName(),
             'secretKeySaved' => $this->hasStoredSecret(),
-            'coreRecaptchaEnabled' => (bool) Config::getVar('captcha', 'recaptcha'),
+            'coreCaptchaWarnings' => array_map(
+                fn ($name) => __('plugins.generic.recaptchaV3.settings.coreCaptchaEnabled.' . $name),
+                RecaptchaV3Config::readEnabledCoreCaptchas()
+            ),
             'keyCheckScriptUrl' => $request->getBaseUrl() . '/' . $this->plugin->getPluginPath() . '/js/recaptchaV3KeyCheck.js',
             'keyCheckConfig' => json_encode([
                 // A path, not a full URL: the frame must have the same origin as the admin page.

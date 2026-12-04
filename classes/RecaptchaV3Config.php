@@ -27,6 +27,12 @@ final class RecaptchaV3Config
 
     public const DEFAULT_THRESHOLD = 0.5;
 
+    /**
+     * Core captchas that cannot run together with this plugin: the switches
+     * of the [captcha] section of config.inc.php (reCAPTCHA v2 and ALTCHA).
+     */
+    public const CORE_CAPTCHAS = ['recaptcha', 'altcha'];
+
     public const SETTING_SITE_KEY = 'siteKey';
     public const SETTING_SECRET_KEY = 'secretKey';
     public const SETTING_SCORE_THRESHOLD = 'scoreThreshold';
@@ -56,17 +62,18 @@ final class RecaptchaV3Config
     private string $secretKey;
     private float $threshold;
     private bool $enforceHostname;
-    private bool $coreV2Enabled;
+    /** @var string[] the CORE_CAPTCHAS that are on */
+    private array $enabledCoreCaptchas;
     /** @var array<string,bool> keyed by action */
     private array $protectionByAction = [];
 
-    private function __construct(array $settings, bool $coreV2Enabled)
+    private function __construct(array $settings, array $enabledCoreCaptchas)
     {
         $this->siteKey = self::parseString($settings[self::SETTING_SITE_KEY] ?? null);
         $this->secretKey = self::parseString($settings[self::SETTING_SECRET_KEY] ?? null);
         $this->threshold = self::parseThreshold($settings[self::SETTING_SCORE_THRESHOLD] ?? null);
         $this->enforceHostname = self::parseBool($settings[self::SETTING_ENFORCE_HOSTNAME] ?? null);
-        $this->coreV2Enabled = $coreV2Enabled;
+        $this->enabledCoreCaptchas = array_values($enabledCoreCaptchas);
         foreach (self::ACTION_SETTINGS as $action => $setting) {
             $this->protectionByAction[$action] = self::parseBool($settings[$setting] ?? null);
         }
@@ -74,15 +81,26 @@ final class RecaptchaV3Config
 
     /**
      * @param array $settings setting name => stored value
-     * @param bool $coreV2Enabled whether [captcha] recaptcha is on in config.inc.php
+     * @param string[] $enabledCoreCaptchas the CORE_CAPTCHAS that are on
      */
-    public static function fromArray(array $settings, bool $coreV2Enabled): self
+    public static function fromArray(array $settings, array $enabledCoreCaptchas = []): self
     {
-        return new self($settings, $coreV2Enabled);
+        return new self($settings, $enabledCoreCaptchas);
     }
 
     /**
-     * Read the plugin's stored settings and whether the built-in v2 is on.
+     * The core captchas turned on in config.inc.php. Read-only, and the only
+     * config.inc.php values the plugin reads.
+     *
+     * @return string[] a subset of CORE_CAPTCHAS
+     */
+    public static function readEnabledCoreCaptchas(): array
+    {
+        return array_values(array_filter(self::CORE_CAPTCHAS, fn ($name) => (bool) Config::getVar('captcha', $name)));
+    }
+
+    /**
+     * Read the plugin's stored settings and the core captchas that are on.
      */
     public static function fromPlugin(RecaptchaV3Plugin $plugin): self
     {
@@ -91,17 +109,20 @@ final class RecaptchaV3Config
         foreach (self::SETTING_NAMES as $name) {
             $settings[$name] = $plugin->getSetting($contextId, $name);
         }
-        return new self($settings, (bool) Config::getVar('captcha', 'recaptcha'));
+        return new self($settings, self::readEnabledCoreCaptchas());
     }
 
     public function isActive(): bool
     {
-        return !$this->coreV2Enabled && $this->siteKey !== '' && $this->secretKey !== '';
+        return !$this->enabledCoreCaptchas && $this->siteKey !== '' && $this->secretKey !== '';
     }
 
-    public function isCoreV2Enabled(): bool
+    /**
+     * @return string[] the CORE_CAPTCHAS that are on; the plugin is inactive while any is
+     */
+    public function getEnabledCoreCaptchas(): array
     {
-        return $this->coreV2Enabled;
+        return $this->enabledCoreCaptchas;
     }
 
     public function isProtected(string $action): bool

@@ -14,6 +14,7 @@
 
 namespace APP\plugins\generic\recaptchaV3\tests;
 
+use APP\core\Application;
 use APP\plugins\generic\recaptchaV3\classes\RecaptchaV3Result;
 use APP\plugins\generic\recaptchaV3\classes\RecaptchaV3Verifier;
 use APP\plugins\generic\recaptchaV3\pages\RecaptchaV3LoginHandler;
@@ -125,9 +126,13 @@ class RecaptchaV3PluginTest extends PKPTestCase
         $this->assertSame([], $this->captureScripts());
     }
 
-    public function testTemplateDisplayNoopWhenCoreV2Enabled(): void
+    /**
+     * @dataProvider coreCaptchaProvider
+     */
+    #[DataProvider('coreCaptchaProvider')]
+    public function testTemplateDisplayNoopWhenACoreCaptchaIsOn(array $coreCaptchas): void
     {
-        $this->plugin->setConfig(self::makeConfig([], true));
+        $this->plugin->setConfig(self::makeConfig([], $coreCaptchas));
         $this->assertSame([], $this->captureScripts());
     }
 
@@ -263,10 +268,16 @@ class RecaptchaV3PluginTest extends PKPTestCase
         $this->assertTrue($this->callLoadHandler('login', 'signIn')[0]);
     }
 
-    public function testLoadHandlerNoopWhenCoreV2Enabled(): void
+    /**
+     * @dataProvider coreCaptchaProvider
+     */
+    #[DataProvider('coreCaptchaProvider')]
+    public function testLoadHandlerNoopWhenACoreCaptchaIsOn(array $coreCaptchas): void
     {
-        $this->plugin->setConfig(self::makeConfig([], true));
-        $this->assertFalse($this->callLoadHandler('login', 'signIn')[0]);
+        $this->plugin->setConfig(self::makeConfig([], $coreCaptchas));
+        foreach ([['login', 'signIn'], ['login', 'requestResetPassword'], ['user', 'register']] as [$page, $op]) {
+            $this->assertFalse($this->callLoadHandler($page, $op)[0], "{$page}/{$op}");
+        }
     }
 
     public function testHandlerKeepsAllCoreOps(): void
@@ -277,7 +288,10 @@ class RecaptchaV3PluginTest extends PKPTestCase
 
     public function testHandlerSignInSignatureCompatible(): void
     {
-        $this->assertSame(2, (new ReflectionMethod(RecaptchaV3LoginHandler::class, 'signIn'))->getNumberOfParameters());
+        $signIn = new ReflectionMethod(RecaptchaV3LoginHandler::class, 'signIn');
+        $this->assertSame(2, $signIn->getNumberOfParameters());
+        // 3.5 core declares signIn(array $args, PKPRequest $request): void.
+        $this->assertSame('void', (string) $signIn->getReturnType());
         $this->assertSame(2, (new ReflectionMethod(RecaptchaV3LoginHandler::class, 'requestResetPassword'))->getNumberOfParameters());
     }
 
@@ -333,6 +347,13 @@ class RecaptchaV3PluginTest extends PKPTestCase
     //
     // Installation
     //
+    public function testSettingsAreStoredUnderSiteContext(): void
+    {
+        // 3.5 changed the site context id from 0 to null.
+        $this->assertNull($this->plugin->getSettingsContextId());
+        $this->assertSame(Application::SITE_CONTEXT_ID, $this->plugin->getSettingsContextId());
+    }
+
     public function testVersionFileDeclaresSitewideLazyLoadPlugin(): void
     {
         // Without sitewide, PKP never loads a site plugin inside a context.

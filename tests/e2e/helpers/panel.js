@@ -51,7 +51,8 @@ export async function setPluginEnabledInPanel(page, enabled) {
 	}
 	await checkbox.click();
 	if (!enabled) {
-		await page.locator('.pkpModalConfirmButton').click();
+		// 3.5 asks in a dialog; its confirm button has no stable class.
+		await page.getByRole('dialog').getByRole('button', { name: 'OK' }).click();
 	}
 	await expect(page.locator(ROW).locator('input[id^="select-cell-recaptchav3plugin-enabled"]')).toBeChecked({ checked: enabled, timeout: 15_000 });
 }

@@ -36,32 +36,47 @@ trait ConfigFixture
         return array_filter($settings, fn ($value) => $value !== null);
     }
 
-    protected static function makeConfig(array $overrides = [], bool $coreV2Enabled = false): RecaptchaV3Config
+    /**
+     * @param string[] $enabledCoreCaptchas core [captcha] switches that are on
+     */
+    protected static function makeConfig(array $overrides = [], array $enabledCoreCaptchas = []): RecaptchaV3Config
     {
-        return RecaptchaV3Config::fromArray(static::validSettings($overrides), $coreV2Enabled);
+        return RecaptchaV3Config::fromArray(static::validSettings($overrides), $enabledCoreCaptchas);
     }
 
     /**
-     * Run $callback with [captcha] recaptcha set in memory only, then restore it.
-     * Nothing is written to config.inc.php.
+     * Run $callback with the core captchas in $enabled on and the others off,
+     * in memory only, then restore the [captcha] section. Nothing is written
+     * to config.inc.php.
+     *
+     * @param string[] $enabled e.g. ['recaptcha'], ['altcha'] or []
      */
-    protected function withCoreRecaptcha(bool $enabled, callable $callback)
+    protected function withCoreCaptchas(array $enabled, callable $callback)
     {
         $data = &Config::getData();
-        $hadSection = isset($data['captcha']);
-        $hadKey = $hadSection && array_key_exists('recaptcha', $data['captcha']);
-        $old = $hadKey ? $data['captcha']['recaptcha'] : null;
-        $data['captcha']['recaptcha'] = $enabled;
+        $hadSection = array_key_exists('captcha', $data);
+        $old = $hadSection ? $data['captcha'] : null;
+        foreach (RecaptchaV3Config::CORE_CAPTCHAS as $name) {
+            $data['captcha'][$name] = in_array($name, $enabled, true);
+        }
         try {
             return $callback();
         } finally {
-            if ($hadKey) {
-                $data['captcha']['recaptcha'] = $old;
-            } elseif ($hadSection) {
-                unset($data['captcha']['recaptcha']);
+            if ($hadSection) {
+                $data['captcha'] = $old;
             } else {
                 unset($data['captcha']);
             }
         }
+    }
+
+    /** Each core captcha on its own, and both together. */
+    public static function coreCaptchaProvider(): array
+    {
+        return [
+            'reCAPTCHA v2' => [['recaptcha']],
+            'ALTCHA' => [['altcha']],
+            'both' => [['recaptcha', 'altcha']],
+        ];
     }
 }

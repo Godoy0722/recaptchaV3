@@ -60,8 +60,10 @@ class RecaptchaV3Plugin extends GenericPlugin
         if ($config->isActive()) {
             Hook::add('TemplateManager::display', [$this, 'callbackTemplateDisplay']);
             Hook::add('LoadHandler', [$this, 'callbackLoadHandler']);
-        } elseif ($config->isCoreV2Enabled()) {
-            error_log(__('plugins.generic.recaptchaV3.log.inactiveWhileCoreV2'));
+        } elseif ($config->getEnabledCoreCaptchas()) {
+            error_log(__('plugins.generic.recaptchaV3.log.inactiveWhileCoreCaptcha', [
+                'settings' => implode(', ', $config->getEnabledCoreCaptchas()),
+            ]));
         }
 
         return $success;
@@ -96,7 +98,7 @@ class RecaptchaV3Plugin extends GenericPlugin
      */
     public function getSettingsContextId()
     {
-        return Application::CONTEXT_SITE;
+        return Application::SITE_CONTEXT_ID;
     }
 
     /**

@@ -73,7 +73,7 @@ class RecaptchaV3KeyCheck
             RecaptchaV3Config::SETTING_SECRET_KEY => $secretKey,
             RecaptchaV3Config::SETTING_SCORE_THRESHOLD => 0,
             RecaptchaV3Config::SETTING_ENFORCE_HOSTNAME => false,
-        ], false);
+        ]);
         $result = (new RecaptchaV3Verifier($this->httpClient, $config))->verify($token, self::ACTION, $remoteIp, null);
 
         switch ($result->getReason()) {

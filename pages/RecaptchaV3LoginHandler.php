@@ -20,7 +20,7 @@ namespace APP\plugins\generic\recaptchaV3\pages;
 use APP\plugins\generic\recaptchaV3\classes\RecaptchaV3Config;
 use APP\plugins\generic\recaptchaV3\RecaptchaV3Plugin;
 use APP\template\TemplateManager;
-use PKP\config\Config;
+use PKP\core\PKPRequest;
 use PKP\pages\login\LoginHandler;
 
 class RecaptchaV3LoginHandler extends LoginHandler
@@ -39,10 +39,11 @@ class RecaptchaV3LoginHandler extends LoginHandler
     /**
      * @copydoc LoginHandler::signIn()
      */
-    public function signIn($args, $request)
+    public function signIn(array $args, PKPRequest $request): void
     {
         if ($this->plugin->verifyRequest($request, RecaptchaV3Config::ACTION_LOGIN)->passed()) {
-            return parent::signIn($args, $request);
+            parent::signIn($args, $request);
+            return;
         }
 
         // Same page and variables core shows after a failed login.
@@ -53,7 +54,6 @@ class RecaptchaV3LoginHandler extends LoginHandler
             'username' => $request->getUserVar('username'),
             'remember' => $request->getUserVar('remember'),
             'source' => $request->getUserVar('source'),
-            'showRemember' => Config::getVar('general', 'session_lifetime') > 0,
             'error' => self::ERROR_KEY,
             'reason' => null,
         ]);

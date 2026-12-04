@@ -15,7 +15,7 @@ export default async function globalSetup() {
 	const browser = await chromium.launch();
 	try {
 		// Reuse the admin session of an earlier run while it is valid: logging in
-		// again is not always possible (with core v2 on, login shows its checkbox).
+		// again is not always possible (with a core captcha on, login shows its widget).
 		const saved = fs.existsSync(ADMIN_STATE) ? ADMIN_STATE : undefined;
 		let adminContext = await browser.newContext({ locale: 'en-US', userAgent: USER_AGENT, storageState: saved });
 		let adminPage = await adminContext.newPage();
@@ -31,13 +31,13 @@ export default async function globalSetup() {
 		await adminContext.storageState({ path: ADMIN_STATE });
 
 		await setPluginEnabled(true);
-		// While core v2 is on, the settings cannot be saved (C2-C3 check that).
-		if (!env.coreV2Enabled) {
+		// While a core captcha is on, the settings cannot be saved (C2-C3 check that).
+		if (!env.coreCaptchas.length) {
 			await restoreBaseline();
 		}
 
-		// With core v2 on, registration needs the v2 checkbox, so no test user.
-		if (!env.coreV2Enabled) {
+		// With a core captcha on, registration needs its widget, so no test user.
+		if (!env.coreCaptchas.length) {
 			const userContext = await browser.newContext({ locale: 'en-US', userAgent: USER_AGENT });
 			const userPage = await userContext.newPage();
 			const user = newUserData('rc3user');

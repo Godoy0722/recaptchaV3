@@ -28,9 +28,8 @@ export default defineConfig({
 	projects: [
 		{ name: 'default', testMatch: /(settings|login|register|lost-password|resilience|panel|score|site-key|key-check)\.spec\.js$/ },
 		{ name: 'slow', testMatch: /slow\.spec\.js$/ },
-		{ name: 'coreV2', testMatch: /core-v2\.spec\.js$/ },
+		{ name: 'coreCaptcha', testMatch: /core-captcha\.spec\.js$/ },
 		{ name: 'themes', testMatch: /themes\.spec\.js$/ },
-		{ name: 'altcha', testMatch: /altcha\.spec\.js$/ },
 		{ name: 'manager', testMatch: /permissions\.spec\.js$/ },
 	],
 });

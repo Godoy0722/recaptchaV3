@@ -17,7 +17,7 @@
 	{rdelim});
 </script>
 
-<form class="pkp_form" id="recaptchaV3SettingsForm" method="post" action="{url router=\PKP\core\PKPApplication::ROUTE_COMPONENT op="manage" category="generic" plugin=$pluginName verb="settings" save=true}">
+<form class="pkp_form" id="recaptchaV3SettingsForm" method="post" action="{url router=PKP\core\PKPApplication::ROUTE_COMPONENT op="manage" category="generic" plugin=$pluginName verb="settings" save=true}">
 	{csrf}
 	<input type="hidden" name="keyCheckToken" value="">
 	<input type="hidden" name="keyCheckError" value="">
@@ -25,14 +25,14 @@
 	{include file="controllers/notification/inPlaceNotification.tpl" notificationId="recaptchaV3SettingsFormNotification"}
 
 	<div class="pkp_notification" id="recaptchaV3CoreRequirement">
-		{include file="controllers/notification/inPlaceNotificationContent.tpl" notificationId="recaptchaV3CoreRequirementContent" notificationStyleClass="notifyInfo" notificationContents={translate key="plugins.generic.recaptchaV3.settings.coreRecaptchaRequirement"}}
+		{include file="controllers/notification/inPlaceNotificationContent.tpl" notificationId="recaptchaV3CoreRequirementContent" notificationStyleClass="notifyInfo" notificationContents={translate key="plugins.generic.recaptchaV3.settings.coreCaptchaRequirement"}}
 	</div>
 
-	{if $coreRecaptchaEnabled}
-		<div class="pkp_notification" id="recaptchaV3CoreWarning">
-			{include file="controllers/notification/inPlaceNotificationContent.tpl" notificationId="recaptchaV3CoreWarningContent" notificationStyleClass="notifyWarning" notificationContents={translate key="plugins.generic.recaptchaV3.settings.coreRecaptchaEnabled"}}
+	{foreach from=$coreCaptchaWarnings item=coreCaptchaWarning name=coreCaptchaWarnings}
+		<div class="pkp_notification" id="recaptchaV3CoreWarning{$smarty.foreach.coreCaptchaWarnings.iteration}">
+			{include file="controllers/notification/inPlaceNotificationContent.tpl" notificationId="recaptchaV3CoreWarningContent{$smarty.foreach.coreCaptchaWarnings.iteration}" notificationStyleClass="notifyWarning" notificationContents=$coreCaptchaWarning|escape}
 		</div>
-	{/if}
+	{/foreach}
 
 	<div id="description">{translate key="plugins.generic.recaptchaV3.settings.description"}</div>
 	<p id="recaptchaV3KeyCheckDescription">{translate key="plugins.generic.recaptchaV3.settings.keyCheck.description"}</p>
@@ -66,7 +66,7 @@
 		{/fbvFormSection}
 	{/fbvFormArea}
 
-	{fbvFormButtons submitDisabled=$coreRecaptchaEnabled}
+	{fbvFormButtons submitDisabled=!empty($coreCaptchaWarnings)}
 
 	<p><span class="formRequired">{translate key="common.requiredField"}</span></p>
 </form>

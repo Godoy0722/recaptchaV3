@@ -3,14 +3,19 @@
  */
 import { env } from './env.js';
 
-/** A page inside the tested context, e.g. contextUrl('login', 'signIn'). */
+
+/**
+ * A page inside the tested context, e.g. contextUrl('login', 'signIn').
+ * 3.5 page URLs carry the locale after the context path and redirect without
+ * it (a POST would arrive as a GET). Component (grid) URLs have none.
+ */
 export function contextUrl(page = '', op = '') {
-	return [`${env.baseUrl}/index.php/${env.contextPath}`, page, op].filter(Boolean).join('/');
+	return [`${env.baseUrl}/index.php/${env.contextPath}/${env.urlLocale}`, page, op].filter(Boolean).join('/');
 }
 
 /** A site-level page (no context), e.g. siteUrl('login'). */
 export function siteUrl(page = '', op = '') {
-	return [`${env.baseUrl}/index.php/index`, page, op].filter(Boolean).join('/');
+	return [`${env.baseUrl}/index.php/index/${env.urlLocale}`, page, op].filter(Boolean).join('/');
 }
 
 /** Site admin plugin grid operation (component router). */

@@ -90,11 +90,13 @@ test.describe('settings', () => {
 		await context.close();
 	});
 
-	test('S7 while core reCAPTCHA is off: the requirement is explained, no warning, Save enabled', async ({ page }) => {
-		test.skip(env.coreV2Enabled, 'core v2 is on in this run');
+	test('S7 while the core captchas are off: the requirement is explained, no warning, Save enabled', async ({ page }) => {
+		test.skip(env.coreCaptchas.length > 0, 'a core captcha is on in this run');
 		const form = await openPluginSettings(page);
-		await expect(form.getByText(TEXT.coreV2Requirement)).toBeVisible();
-		await expect(form.getByText(TEXT.coreV2Warning)).toHaveCount(0);
+		await expect(form.getByText(TEXT.coreCaptchaRequirement)).toBeVisible();
+		for (const warning of Object.values(TEXT.coreCaptchaWarning)) {
+			await expect(form.getByText(warning)).toHaveCount(0);
+		}
 		await expect(form.locator('button[type="submit"]').first()).toBeEnabled();
 	});
 });

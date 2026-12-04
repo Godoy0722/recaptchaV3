@@ -36,7 +36,7 @@ class RecaptchaV3ConfigTest extends PKPTestCase
 
     public function testActiveWithValidSettings(): void
     {
-        $config = RecaptchaV3Config::fromArray(self::validSettings(), false);
+        $config = RecaptchaV3Config::fromArray(self::validSettings());
         $this->assertTrue($config->isActive());
         $this->assertSame('site-key', $config->getSiteKey());
         $this->assertSame('secret-key', $config->getSecretKey());
@@ -82,11 +82,17 @@ class RecaptchaV3ConfigTest extends PKPTestCase
         $this->assertSame('secret-key', $config->getSecretKey());
     }
 
-    public function testInactiveWhenCoreV2AlsoEnabled(): void
+    /**
+     * Neither core captcha can run together with the plugin.
+     *
+     * @dataProvider coreCaptchaProvider
+     */
+    #[DataProvider('coreCaptchaProvider')]
+    public function testInactiveWhenACoreCaptchaIsAlsoEnabled(array $coreCaptchas): void
     {
-        $config = RecaptchaV3Config::fromArray(self::validSettings(), true);
+        $config = RecaptchaV3Config::fromArray(self::validSettings(), $coreCaptchas);
         $this->assertFalse($config->isActive());
-        $this->assertTrue($config->isCoreV2Enabled());
+        $this->assertSame($coreCaptchas, $config->getEnabledCoreCaptchas());
         foreach (self::ALL_ACTIONS as $action) {
             $this->assertFalse($config->isProtected($action), $action);
         }
@@ -94,7 +100,7 @@ class RecaptchaV3ConfigTest extends PKPTestCase
 
     public function testEmptySettingsAreInactive(): void
     {
-        $config = RecaptchaV3Config::fromArray([], false);
+        $config = RecaptchaV3Config::fromArray([]);
         $this->assertFalse($config->isActive());
         $this->assertSame(0.5, $config->getThreshold());
         foreach (self::ALL_ACTIONS as $action) {
@@ -126,7 +132,7 @@ class RecaptchaV3ConfigTest extends PKPTestCase
     {
         $settings = self::validSettings();
         $settings[RecaptchaV3Config::SETTING_CAPTCHA_ON_LOGIN] = $value;
-        $config = RecaptchaV3Config::fromArray($settings, false);
+        $config = RecaptchaV3Config::fromArray($settings);
         $this->assertSame($expected, $config->isProtected(RecaptchaV3Config::ACTION_LOGIN));
     }
 
@@ -158,7 +164,7 @@ class RecaptchaV3ConfigTest extends PKPTestCase
     {
         $settings = self::validSettings();
         $settings[RecaptchaV3Config::SETTING_SCORE_THRESHOLD] = $value;
-        $config = RecaptchaV3Config::fromArray($settings, false);
+        $config = RecaptchaV3Config::fromArray($settings);
         $this->assertSame($expected, $config->getThreshold());
     }
 
@@ -206,24 +212,36 @@ class RecaptchaV3ConfigTest extends PKPTestCase
     {
         $plugin = $this->mockPlugin(self::validSettings());
         $plugin->expects($this->exactly(count(RecaptchaV3Config::SETTING_NAMES)))->method('getSetting');
-        $config = $this->withCoreRecaptcha(false, fn () => RecaptchaV3Config::fromPlugin($plugin));
+        $config = $this->withCoreCaptchas([], fn () => RecaptchaV3Config::fromPlugin($plugin));
         $this->assertTrue($config->isActive());
     }
 
-    public function testFromPluginReadsCoreRecaptchaFlag(): void
+    /**
+     * @dataProvider coreCaptchaProvider
+     */
+    #[DataProvider('coreCaptchaProvider')]
+    public function testFromPluginReadsCoreCaptchaSwitches(array $coreCaptchas): void
     {
         $plugin = $this->mockPlugin(self::validSettings());
-        $config = $this->withCoreRecaptcha(true, fn () => RecaptchaV3Config::fromPlugin($plugin));
-        $this->assertTrue($config->isCoreV2Enabled());
+        $config = $this->withCoreCaptchas($coreCaptchas, fn () => RecaptchaV3Config::fromPlugin($plugin));
+        $this->assertSame($coreCaptchas, $config->getEnabledCoreCaptchas());
         $this->assertFalse($config->isActive());
+    }
+
+    public function testFromPluginActiveWhenNoCoreCaptchaIsOn(): void
+    {
+        $plugin = $this->mockPlugin(self::validSettings());
+        $config = $this->withCoreCaptchas([], fn () => RecaptchaV3Config::fromPlugin($plugin));
+        $this->assertSame([], $config->getEnabledCoreCaptchas());
+        $this->assertTrue($config->isActive());
     }
 
     private function mockPlugin(array $settings): RecaptchaV3Plugin
     {
         $plugin = $this->createMock(RecaptchaV3Plugin::class);
-        $plugin->method('getSettingsContextId')->willReturn(0);
+        $plugin->method('getSettingsContextId')->willReturn(null);
         $plugin->method('getSetting')->willReturnCallback(function ($contextId, $name) use ($settings) {
-            $this->assertSame(0, $contextId);
+            $this->assertNull($contextId);
             return $settings[$name] ?? null;
         });
         return $plugin;

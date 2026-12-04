@@ -55,8 +55,11 @@ msgstr "The secret key is required."
 msgid "plugins.generic.recaptchaV3.settings.scoreThresholdInvalid"
 msgstr "The minimum score must be a number between 0 and 1."
 
-msgid "plugins.generic.recaptchaV3.settings.coreRecaptchaEnabled"
+msgid "plugins.generic.recaptchaV3.settings.coreCaptchaEnabled.recaptcha"
 msgstr "The built-in reCAPTCHA v2 is turned on in config.inc.php ([captcha] recaptcha = On). This plugin stays inactive, and these settings cannot be saved, until a server administrator turns it off."
+
+msgid "plugins.generic.recaptchaV3.settings.coreCaptchaEnabled.altcha"
+msgstr "The built-in ALTCHA is turned on in config.inc.php ([captcha] altcha = On). This plugin stays inactive, and these settings cannot be saved, until a server administrator turns it off."
 
 msgid "plugins.generic.recaptchaV3.settings.keyCheck.description"
 msgstr "When you save, the keys are checked with Google first. Keys that do not work are not saved, so a mistake cannot block every login."
@@ -82,14 +85,14 @@ msgstr "This server could not reach Google, so the keys could not be checked. Tr
 msgid "plugins.generic.recaptchaV3.settings.keyCheck.expired"
 msgstr "The key check took too long. Save again. The settings were not saved."
 
-msgid "plugins.generic.recaptchaV3.settings.coreRecaptchaRequirement"
-msgstr "To use this plugin, the built-in reCAPTCHA v2 must be turned off: a server administrator sets recaptcha = Off in the [captcha] section of config.inc.php. The two cannot run together."
+msgid "plugins.generic.recaptchaV3.settings.coreCaptchaRequirement"
+msgstr "To use this plugin, the built-in captchas must be turned off: a server administrator sets recaptcha = Off and altcha = Off in the [captcha] section of config.inc.php. Neither can run together with this plugin."
 
-msgid "plugins.generic.recaptchaV3.settings.coreRecaptchaSaveBlocked"
-msgstr "The settings cannot be saved while the built-in reCAPTCHA v2 is turned on in config.inc.php. Ask a server administrator to set [captcha] recaptcha = Off first."
+msgid "plugins.generic.recaptchaV3.settings.coreCaptchaSaveBlocked"
+msgstr "The settings cannot be saved while a built-in captcha is turned on in config.inc.php ([captcha] {$settings}). Ask a server administrator to turn it off first."
 
-msgid "plugins.generic.recaptchaV3.log.inactiveWhileCoreV2"
-msgstr "reCAPTCHA v3: plugin inactive because the built-in reCAPTCHA v2 is on ([captcha] recaptcha in config.inc.php)."
+msgid "plugins.generic.recaptchaV3.log.inactiveWhileCoreCaptcha"
+msgstr "reCAPTCHA v3: plugin inactive because a built-in captcha is on ([captcha] {$settings} in config.inc.php)."
 
 msgid "plugins.generic.recaptchaV3.log.verificationProblem"
 msgstr "reCAPTCHA v3: {$reason} [{$errorCodes}]"

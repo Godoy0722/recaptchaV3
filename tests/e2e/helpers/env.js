@@ -26,6 +26,7 @@ const e = process.env;
 export const env = {
 	baseUrl: (e.BASE_URL || '').replace(/\/+$/, ''),
 	contextPath: e.CONTEXT_PATH || '',
+	urlLocale: e.URL_LOCALE || 'en',
 	app: (e.APP || 'ojs').toLowerCase(),
 	adminUser: e.ADMIN_USER || '',
 	adminPass: e.ADMIN_PASS || '',
@@ -35,8 +36,8 @@ export const env = {
 	managerPass: e.MANAGER_PASS || '',
 	phpErrorLog: e.PHP_ERROR_LOG || '',
 	themes: (e.THEMES || '').split(',').map((t) => t.trim()).filter(Boolean),
-	coreV2Enabled: e.CORE_V2_ENABLED === '1',
-	altchaEnabled: e.ALTCHA_ENABLED === '1',
+	// Core captchas a person turned on in config.inc.php before the run: recaptcha, altcha.
+	coreCaptchas: (e.CORE_CAPTCHAS || '').split(',').map((c) => c.trim()).filter(Boolean),
 };
 
 /** Fail fast with a clear message when a required variable is missing. */
@@ -72,9 +73,12 @@ export const TEXT = {
 	keyCheckV2: 'These are reCAPTCHA v2 keys.',
 	keyCheckDomain: "Google refused this site's address",
 	keyCheckBrowser: 'Your browser could not reach Google, so the keys could not be checked.',
-	coreV2Requirement: 'To use this plugin, the built-in reCAPTCHA v2 must be turned off',
-	coreV2SaveBlocked: 'The settings cannot be saved while the built-in reCAPTCHA v2 is turned on in config.inc.php.',
-	coreV2Warning: 'The built-in reCAPTCHA v2 is turned on in config.inc.php',
+	coreCaptchaRequirement: 'To use this plugin, the built-in captchas must be turned off',
+	coreCaptchaSaveBlocked: 'The settings cannot be saved while a built-in captcha is turned on in config.inc.php',
+	coreCaptchaWarning: {
+		recaptcha: 'The built-in reCAPTCHA v2 is turned on in config.inc.php',
+		altcha: 'The built-in ALTCHA is turned on in config.inc.php',
+	},
 };
 
 /**

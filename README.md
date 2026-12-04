@@ -35,14 +35,15 @@ This is a **site plugin**: one set of settings covers the whole site, including 
 
 ## The one requirement outside the plugin
 
-The built-in reCAPTCHA v2 must be **off** in `config.inc.php`:
+The built-in captchas, reCAPTCHA v2 and ALTCHA, must be **off** in `config.inc.php`:
 
 ```ini
 [captcha]
 recaptcha = Off
+altcha = Off
 ```
 
-It is off by default. The settings form always explains this at the top. If it is on, this plugin stays inactive, the settings form shows a warning and its **Save** button is disabled (a save sent anyway is refused), and the PHP error log gets the line `reCAPTCHA v3: plugin inactive because the built-in reCAPTCHA v2 is on`. Both cannot run together, because one key pair cannot be both v2 and v3.
+Both are off by default. The settings form always explains this at the top. If either is on, this plugin stays inactive, the settings form shows a warning for each one that is on and its **Save** button is disabled (a save sent anyway is refused), and the PHP error log gets the line `reCAPTCHA v3: plugin inactive because a built-in captcha is on ([captcha] recaptcha in config.inc.php)` (or `altcha`, or both). Neither can run together with this plugin: one key pair cannot be both v2 and v3, and ALTCHA is not meant to run alongside it.
 
 **The plugin never reads or writes any other `config.inc.php` setting**, and it never changes that file.
 
@@ -56,7 +57,7 @@ It is off by default. The settings form always explains this at the top. If it i
 | Protected forms | all checked | Login, Registration and Lost password can be turned on or off separately. |
 | Reject tokens created on a different hostname | unchecked | When checked, the hostname Google reports must match this site's hostname (the port is ignored). Leave it unchecked if you turned off "Verify the origin of reCAPTCHA solutions" in the reCAPTCHA console. Behind a reverse proxy, make sure the proxy sets `X-Forwarded-Host`, because the site's hostname is read from it. |
 
-The plugin works only when it is enabled, both keys are set, and the built-in v2 is off.
+The plugin works only when it is enabled, both keys are set, and the built-in reCAPTCHA v2 and ALTCHA are off.
 
 ### The keys are checked when you save
 
@@ -117,14 +118,14 @@ The tests change the plugin settings through the settings form and restore a bas
 |---|---|---|---|
 | `BASE_URL` | yes | `http://localhost:8000` | installation under test |
 | `CONTEXT_PATH` | yes | `publicknowledge` | path of the context to test |
+| `URL_LOCALE` | no | `en` | locale segment of page URLs (default `en`; the specs read English text) |
 | `APP` | yes | `ojs` / `omp` / `ops` | report labels |
 | `ADMIN_USER`, `ADMIN_PASS` | yes | | site administrator |
 | `RECAPTCHA_SITE_KEY`, `RECAPTCHA_SECRET_KEY` | yes | | a **v3** key with `localhost` in its domains |
 | `MANAGER_USER`, `MANAGER_PASS` | for `manager` | | a context manager who is not site administrator |
 | `PHP_ERROR_LOG` | no | `/var/log/php_errors.log` | lets X2 check the log line too |
 | `THEMES` | for `themes` | `bootstrap3,healthSciences` | theme plugin names to test |
-| `CORE_V2_ENABLED` | for `coreV2` | `1` | set after setting `[captcha] recaptcha = On` yourself. Run another project first: the test setup reuses its saved admin session. Without a valid one, also set `captcha_on_login = Off` so the setup can log in. Undo the changes afterwards |
-| `ALTCHA_ENABLED` | for `altcha` | `1` | 3.5 only, after turning on ALTCHA yourself |
+| `CORE_CAPTCHAS` | for `coreCaptcha` | `recaptcha,altcha` | the core captchas you turned on yourself in `[captcha]` (`recaptcha = On`, `altcha = On`, or both). Run another project first: the test setup reuses its saved admin session. Without a valid one, also turn off their login switch (`captcha_on_login`, `altcha_on_login`) so the setup can log in. Undo the changes afterwards |
 
 The `default` project includes three groups that drive the real admin panel (Administration → Site Settings → Plugins, the plugin's checkbox and its Settings modal) and then check the public pages:
 
@@ -133,6 +134,6 @@ The `default` project includes three groups that drive the real admin panel (Adm
 - `site-key.spec.js` (K1): the visitor's browser gets a made-up site key or the real key with a typo (as if the saved key had stopped working). Every form must still submit within 30 seconds and show the captcha error.
 - `key-check.spec.js` (KC1–KC8): the check of the keys when saving: working keys save; a mistyped secret, a made-up or mistyped site key, v2 keys, a site key from another key pair, a blocked Google and a missing domain are each refused with their message, and nothing is saved.
 
-Projects: `default` (always), and the opt-in projects `slow` (waits more than 2 minutes), `coreV2`, `themes`, `altcha` and `manager`. Run one with `npx playwright test --project=<name>`. Each test title starts with a scenario ID (for example `L2`), so `npx playwright test --grep L2` runs a single scenario. The HTML report is written to `playwright-report/index.html`.
+Projects: `default` (always), and the opt-in projects `slow` (waits more than 2 minutes), `coreCaptcha`, `themes` and `manager`. Run one with `npx playwright test --project=<name>`. Each test title starts with a scenario ID (for example `L2`), so `npx playwright test --grep L2` runs a single scenario. The HTML report is written to `playwright-report/index.html`.
 
 To watch a run in a visible browser, slowed down: `SLOWMO=800 npx playwright test --project=default --headed --grep L1`. For step-by-step control with a timeline, use `npx playwright test --ui`.

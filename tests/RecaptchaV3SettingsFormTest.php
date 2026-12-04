@@ -14,12 +14,16 @@
 
 namespace APP\plugins\generic\recaptchaV3\tests;
 
+use APP\core\Application;
+use APP\plugins\generic\recaptchaV3\classes\RecaptchaV3Config;
 use APP\plugins\generic\recaptchaV3\classes\RecaptchaV3KeyCheck;
 use APP\plugins\generic\recaptchaV3\RecaptchaV3Plugin;
 use APP\plugins\generic\recaptchaV3\RecaptchaV3SettingsForm;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
+use PKP\core\PKPComponentRouter;
+use PKP\core\PKPRequest;
 use PKP\facades\Locale;
 use PKP\tests\PKPTestCase;
 
@@ -56,13 +60,13 @@ class RecaptchaV3SettingsFormTest extends PKPTestCase
         parent::setUp();
         $this->stored = [];
         $this->updates = [];
-        $this->request = $this->mockRequest();
+        $this->request = $this->mockSettingsRequest();
         $this->plugin = $this->createMock(RecaptchaV3Plugin::class);
-        $this->plugin->method('getSettingsContextId')->willReturn(0);
+        $this->plugin->method('getSettingsContextId')->willReturn(null);
         $this->plugin->method('getName')->willReturn('recaptchav3plugin');
         $this->plugin->method('getSetting')->willReturnCallback(fn ($contextId, $name) => $this->stored[$name] ?? null);
         $this->plugin->method('updateSetting')->willReturnCallback(function ($contextId, $name, $value, $type = null) {
-            $this->assertSame(0, $contextId);
+            $this->assertNull($contextId);
             $this->stored[$name] = $value;
             $this->updates[] = [$name, $value, $type];
         });
@@ -246,7 +250,7 @@ class RecaptchaV3SettingsFormTest extends PKPTestCase
 
     public function testFetchAddsTheKeyCheckFieldsScriptAndFrame(): void
     {
-        $html = $this->withCoreRecaptcha(false, fn () => $this->fetchForm());
+        $html = $this->withCoreCaptchas([], fn () => $this->fetchForm());
         $this->assertMatchesRegularExpression('/<input[^>]*type="hidden"[^>]*name="keyCheckToken"|<input[^>]*name="keyCheckToken"[^>]*type="hidden"/', $html);
         $this->assertMatchesRegularExpression('/<input[^>]*type="hidden"[^>]*name="keyCheckError"|<input[^>]*name="keyCheckError"[^>]*type="hidden"/', $html);
         $this->assertStringContainsString('js/recaptchaV3KeyCheck.js', $html);
@@ -322,63 +326,83 @@ class RecaptchaV3SettingsFormTest extends PKPTestCase
         $form->execute();
     }
 
-    public function testFetchShowsCoreV2Warning(): void
+    /**
+     * One warning for each core captcha that is on, and none for the others.
+     *
+     * @dataProvider coreCaptchaProvider
+     */
+    #[DataProvider('coreCaptchaProvider')]
+    public function testFetchShowsAWarningForEachCoreCaptchaOn(array $coreCaptchas): void
     {
-        $html = $this->withCoreRecaptcha(true, fn () => $this->fetchForm());
-        $this->assertStringContainsString(
-            htmlspecialchars(__('plugins.generic.recaptchaV3.settings.coreRecaptchaEnabled'), ENT_QUOTES),
-            $html
-        );
+        $html = $this->withCoreCaptchas($coreCaptchas, fn () => $this->fetchForm());
+        foreach (RecaptchaV3Config::CORE_CAPTCHAS as $name) {
+            $warning = $this->coreCaptchaWarning($name);
+            in_array($name, $coreCaptchas, true)
+                ? $this->assertStringContainsString($warning, $html, $name)
+                : $this->assertStringNotContainsString($warning, $html, $name);
+        }
     }
 
-    public function testFetchHidesCoreV2WarningWhenOff(): void
+    public function testFetchHidesCoreCaptchaWarningsWhenOff(): void
     {
-        $html = $this->withCoreRecaptcha(false, fn () => $this->fetchForm());
-        $this->assertStringNotContainsString(
-            htmlspecialchars(__('plugins.generic.recaptchaV3.settings.coreRecaptchaEnabled'), ENT_QUOTES),
-            $html
-        );
+        $html = $this->withCoreCaptchas([], fn () => $this->fetchForm());
+        foreach (RecaptchaV3Config::CORE_CAPTCHAS as $name) {
+            $this->assertStringNotContainsString($this->coreCaptchaWarning($name), $html, $name);
+        }
     }
 
     public function testFetchAlwaysExplainsTheConfigRequirement(): void
     {
-        $requirement = htmlspecialchars(__('plugins.generic.recaptchaV3.settings.coreRecaptchaRequirement'), ENT_QUOTES);
+        $requirement = htmlspecialchars(__('plugins.generic.recaptchaV3.settings.coreCaptchaRequirement'), ENT_QUOTES);
         $this->assertStringNotContainsString('##', $requirement);
-        foreach ([false, true] as $coreV2) {
-            $html = $this->withCoreRecaptcha($coreV2, fn () => $this->fetchForm());
+        foreach ([[], ['recaptcha'], ['altcha']] as $coreCaptchas) {
+            $html = $this->withCoreCaptchas($coreCaptchas, fn () => $this->fetchForm());
             $this->assertStringContainsString($requirement, $html);
             // At the top, before the fields.
             $this->assertLessThan(strpos($html, 'name="siteKey"'), strpos($html, $requirement));
         }
     }
 
-    public function testFetchDisablesSaveWhileCoreV2On(): void
+    /**
+     * @dataProvider coreCaptchaProvider
+     */
+    #[DataProvider('coreCaptchaProvider')]
+    public function testFetchDisablesSaveWhileACoreCaptchaIsOn(array $coreCaptchas): void
     {
-        $html = $this->withCoreRecaptcha(true, fn () => $this->fetchForm());
+        $html = $this->withCoreCaptchas($coreCaptchas, fn () => $this->fetchForm());
         $this->assertMatchesRegularExpression('/<button[^>]*type="submit"[^>]*disabled="disabled"/', $html);
     }
 
-    public function testFetchEnablesSaveWhileCoreV2Off(): void
+    public function testFetchEnablesSaveWhileCoreCaptchasOff(): void
     {
-        $html = $this->withCoreRecaptcha(false, fn () => $this->fetchForm());
+        $html = $this->withCoreCaptchas([], fn () => $this->fetchForm());
         $this->assertMatchesRegularExpression('/<button[^>]*type="submit"/', $html);
         $this->assertDoesNotMatchRegularExpression('/<button[^>]*type="submit"[^>]*disabled/', $html);
     }
 
-    public function testSaveRefusedWhileCoreV2On(): void
+    /**
+     * A save sent anyway (the button is disabled) is refused before the key check.
+     *
+     * @dataProvider coreCaptchaProvider
+     */
+    #[DataProvider('coreCaptchaProvider')]
+    public function testSaveRefusedWhileACoreCaptchaIsOn(array $coreCaptchas): void
     {
         $form = $this->postedForm($this->validPostData());
-        $valid = $this->withCoreRecaptcha(true, fn () => $form->validate(false));
+        $valid = $this->withCoreCaptchas($coreCaptchas, fn () => $form->validate(false));
         $this->assertFalse($valid);
-        $this->assertSame(['coreRecaptcha'], array_keys($form->getErrorsArray()));
-        $this->assertSame(__('plugins.generic.recaptchaV3.settings.coreRecaptchaSaveBlocked'), $form->getErrorsArray()['coreRecaptcha']);
+        $this->assertSame(['coreCaptcha'], array_keys($form->getErrorsArray()));
+        $this->assertSame(
+            __('plugins.generic.recaptchaV3.settings.coreCaptchaSaveBlocked', ['settings' => implode(', ', $coreCaptchas)]),
+            $form->getErrorsArray()['coreCaptcha']
+        );
         $this->assertSame([], $this->keyChecks, 'keys are not checked');
     }
 
     public function testFetchSecretFieldIsPasswordAndEmpty(): void
     {
         $this->stored = ['siteKey' => 'k', 'secretKey' => 's3cret-value'];
-        $html = $this->withCoreRecaptcha(false, fn () => $this->fetchForm());
+        $html = $this->withCoreCaptchas([], fn () => $this->fetchForm());
         $this->assertMatchesRegularExpression('/<input[^>]*type="password"[^>]*name="secretKey"|<input[^>]*name="secretKey"[^>]*type="password"/', $html);
         $this->assertStringNotContainsString('s3cret-value', $html);
         $this->assertStringContainsString(__('plugins.generic.recaptchaV3.settings.secretKey.saved'), $html);
@@ -388,9 +412,14 @@ class RecaptchaV3SettingsFormTest extends PKPTestCase
     {
         $form = $this->postedForm($this->validPostData(['siteKey' => '', 'scoreThreshold' => '0,5']));
         $this->assertFalse($form->validate(false));
-        $html = $this->withCoreRecaptcha(false, fn () => $form->fetch($this->request));
+        $html = $this->withCoreCaptchas([], fn () => $form->fetch($this->request));
         $this->assertStringContainsString(__('plugins.generic.recaptchaV3.settings.siteKeyRequired'), $html);
         $this->assertStringContainsString(__('plugins.generic.recaptchaV3.settings.scoreThresholdInvalid'), $html);
+    }
+
+    private function coreCaptchaWarning(string $name): string
+    {
+        return htmlspecialchars(__('plugins.generic.recaptchaV3.settings.coreCaptchaEnabled.' . $name), ENT_QUOTES);
     }
 
     private function makeForm(): RecaptchaV3SettingsForm
@@ -416,15 +445,33 @@ class RecaptchaV3SettingsFormTest extends PKPTestCase
      */
     private function postedForm(array $data, bool $withCsrf = true): RecaptchaV3SettingsForm
     {
-        $this->request = $this->mockRequest();
+        $this->request = $this->mockSettingsRequest();
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $_POST = $data;
+        // A CLI session has no token until one is made; core makes it on the first page view.
+        $this->request->getSession()->regenerateToken();
         if ($withCsrf) {
-            $_POST['csrfToken'] = $this->request->getSession()->getCSRFToken();
+            $_POST['csrfToken'] = $this->request->getSession()->token();
         }
         $form = $this->makeForm();
         $form->readInputData();
         return $form;
+    }
+
+    /**
+     * Core opens the settings form through the plugin grid, a component
+     * request; the form's own URL is built from it.
+     */
+    private function mockSettingsRequest(): PKPRequest
+    {
+        $request = $this->mockRequest('index/$$$call$$$/grid/settings/plugins/settings-plugin-grid/manage');
+        $dispatcher = $request->getRouter()->getDispatcher();
+        $dispatcher->addRouterName('\\PKP\\core\\PKPComponentRouter', Application::ROUTE_COMPONENT);
+        $router = new PKPComponentRouter();
+        $router->setApplication(Application::get());
+        $router->setDispatcher($dispatcher);
+        $request->setRouter($router);
+        return $request;
     }
 
     private function fetchForm(): string
