@@ -1,0 +1,67 @@
+<?php
+
+/**
+ * @file plugins/generic/recaptchaV3/tests/ConfigFixture.php
+ *
+ * Copyright (c) 2014-2025 Simon Fraser University
+ * Copyright (c) 2003-2025 John Willinsky
+ * Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
+ *
+ * @trait ConfigFixture
+ *
+ * @brief Shared plugin settings fixture for the reCAPTCHA v3 tests.
+ */
+
+namespace APP\plugins\generic\recaptchaV3\tests;
+
+use APP\plugins\generic\recaptchaV3\classes\RecaptchaV3Config;
+use PKP\config\Config;
+
+trait ConfigFixture
+{
+    /**
+     * Valid plugin settings. A null override removes the key.
+     */
+    protected static function validSettings(array $overrides = []): array
+    {
+        $settings = array_merge([
+            RecaptchaV3Config::SETTING_SITE_KEY => 'site-key',
+            RecaptchaV3Config::SETTING_SECRET_KEY => 'secret-key',
+            RecaptchaV3Config::SETTING_SCORE_THRESHOLD => 0.5,
+            RecaptchaV3Config::SETTING_CAPTCHA_ON_LOGIN => true,
+            RecaptchaV3Config::SETTING_CAPTCHA_ON_REGISTER => true,
+            RecaptchaV3Config::SETTING_CAPTCHA_ON_LOST_PASSWORD => true,
+            RecaptchaV3Config::SETTING_ENFORCE_HOSTNAME => false,
+        ], $overrides);
+        return array_filter($settings, fn ($value) => $value !== null);
+    }
+
+    protected static function makeConfig(array $overrides = [], bool $coreV2Enabled = false): RecaptchaV3Config
+    {
+        return RecaptchaV3Config::fromArray(static::validSettings($overrides), $coreV2Enabled);
+    }
+
+    /**
+     * Run $callback with [captcha] recaptcha set in memory only, then restore it.
+     * Nothing is written to config.inc.php.
+     */
+    protected function withCoreRecaptcha(bool $enabled, callable $callback)
+    {
+        $data = &Config::getData();
+        $hadSection = isset($data['captcha']);
+        $hadKey = $hadSection && array_key_exists('recaptcha', $data['captcha']);
+        $old = $hadKey ? $data['captcha']['recaptcha'] : null;
+        $data['captcha']['recaptcha'] = $enabled;
+        try {
+            return $callback();
+        } finally {
+            if ($hadKey) {
+                $data['captcha']['recaptcha'] = $old;
+            } elseif ($hadSection) {
+                unset($data['captcha']['recaptcha']);
+            } else {
+                unset($data['captcha']);
+            }
+        }
+    }
+}

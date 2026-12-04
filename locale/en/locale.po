@@ -1,0 +1,95 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "plugins.generic.recaptchaV3.displayName"
+msgstr "reCAPTCHA v3"
+
+msgid "plugins.generic.recaptchaV3.description"
+msgstr "Protects login, registration and lost password forms with Google reCAPTCHA v3."
+
+msgid "plugins.generic.recaptchaV3.settings.description"
+msgstr "Create a reCAPTCHA v3 key at https://www.google.com/recaptcha/admin and add the domain of every context to it. These settings apply to the whole site, including all contexts."
+
+msgid "plugins.generic.recaptchaV3.settings.siteKey"
+msgstr "Site key"
+
+msgid "plugins.generic.recaptchaV3.settings.secretKey"
+msgstr "Secret key"
+
+msgid "plugins.generic.recaptchaV3.settings.secretKey.saved"
+msgstr "A secret key is saved. Leave this field empty to keep it."
+
+msgid "plugins.generic.recaptchaV3.settings.scoreThreshold"
+msgstr "Minimum score (0.0 to 1.0)"
+
+msgid "plugins.generic.recaptchaV3.settings.scoreThreshold.description"
+msgstr "Requests with a lower score are rejected. Google recommends starting with 0.5."
+
+msgid "plugins.generic.recaptchaV3.settings.forms"
+msgstr "Protected forms"
+
+msgid "plugins.generic.recaptchaV3.settings.captchaOnLogin"
+msgstr "Login"
+
+msgid "plugins.generic.recaptchaV3.settings.captchaOnRegister"
+msgstr "Registration"
+
+msgid "plugins.generic.recaptchaV3.settings.captchaOnLostPassword"
+msgstr "Lost password"
+
+msgid "plugins.generic.recaptchaV3.settings.enforceHostname"
+msgstr "Reject tokens created on a different hostname"
+
+msgid "plugins.generic.recaptchaV3.settings.siteKeyRequired"
+msgstr "The site key is required."
+
+msgid "plugins.generic.recaptchaV3.settings.secretKeyRequired"
+msgstr "The secret key is required."
+
+msgid "plugins.generic.recaptchaV3.settings.scoreThresholdInvalid"
+msgstr "The minimum score must be a number between 0 and 1."
+
+msgid "plugins.generic.recaptchaV3.settings.coreRecaptchaEnabled"
+msgstr "The built-in reCAPTCHA v2 is turned on in config.inc.php ([captcha] recaptcha = On). This plugin stays inactive, and these settings cannot be saved, until a server administrator turns it off."
+
+msgid "plugins.generic.recaptchaV3.settings.keyCheck.description"
+msgstr "When you save, the keys are checked with Google first. Keys that do not work are not saved, so a mistake cannot block every login."
+
+msgid "plugins.generic.recaptchaV3.settings.keyCheck.secretRejected"
+msgstr "Google rejected the secret key for this site key. Check that the secret key is correct and comes from the same key pair as the site key. The settings were not saved."
+
+msgid "plugins.generic.recaptchaV3.settings.keyCheck.siteKeyRefused"
+msgstr "Google refused the site key. Check that it is a reCAPTCHA v3 (score based) site key, copied in full. The settings were not saved."
+
+msgid "plugins.generic.recaptchaV3.settings.keyCheck.v2Keys"
+msgstr "These are reCAPTCHA v2 keys. This plugin needs reCAPTCHA v3 (score based) keys: create new keys in the reCAPTCHA admin console. The settings were not saved."
+
+msgid "plugins.generic.recaptchaV3.settings.keyCheck.domain"
+msgstr "Google refused this site's address ({$hostname}). Add {$hostname} to the key's domains in the reCAPTCHA admin console, then save again. The settings were not saved."
+
+msgid "plugins.generic.recaptchaV3.settings.keyCheck.browserUnreachable"
+msgstr "Your browser could not reach Google, so the keys could not be checked. Check that nothing blocks www.recaptcha.net, then save again. The settings were not saved."
+
+msgid "plugins.generic.recaptchaV3.settings.keyCheck.serverUnreachable"
+msgstr "This server could not reach Google, so the keys could not be checked. Try again later. The settings were not saved."
+
+msgid "plugins.generic.recaptchaV3.settings.keyCheck.expired"
+msgstr "The key check took too long. Save again. The settings were not saved."
+
+msgid "plugins.generic.recaptchaV3.settings.coreRecaptchaRequirement"
+msgstr "To use this plugin, the built-in reCAPTCHA v2 must be turned off: a server administrator sets recaptcha = Off in the [captcha] section of config.inc.php. The two cannot run together."
+
+msgid "plugins.generic.recaptchaV3.settings.coreRecaptchaSaveBlocked"
+msgstr "The settings cannot be saved while the built-in reCAPTCHA v2 is turned on in config.inc.php. Ask a server administrator to set [captcha] recaptcha = Off first."
+
+msgid "plugins.generic.recaptchaV3.log.inactiveWhileCoreV2"
+msgstr "reCAPTCHA v3: plugin inactive because the built-in reCAPTCHA v2 is on ([captcha] recaptcha in config.inc.php)."
+
+msgid "plugins.generic.recaptchaV3.log.verificationProblem"
+msgstr "reCAPTCHA v3: {$reason} [{$errorCodes}]"
