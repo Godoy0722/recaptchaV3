@@ -26,7 +26,7 @@ export default defineConfig({
 		launchOptions: { slowMo: Number(process.env.SLOWMO) || 0 },
 	},
 	projects: [
-		{ name: 'default', testMatch: /(settings|login|register|lost-password|resilience|panel|score|site-key|key-check)\.spec\.js$/ },
+		{ name: 'default', testMatch: /(settings|login|register|lost-password|resilience|panel|score|site-key|key-check|visibility)\.spec\.js$/ },
 		{ name: 'slow', testMatch: /slow\.spec\.js$/ },
 		{ name: 'coreCaptcha', testMatch: /core-captcha\.spec\.js$/ },
 		{ name: 'themes', testMatch: /themes\.spec\.js$/ },

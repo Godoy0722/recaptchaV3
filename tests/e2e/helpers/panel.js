@@ -1,16 +1,16 @@
 /**
  * Drive the plugin through the real admin panel, the way a site
- * administrator does: Administration → Site Settings → Plugins, the
- * plugin's enable checkbox and its Settings modal.
+ * administrator does: the plugin list, the plugin's enable checkbox and its
+ * Settings modal.
  *
  * Specs that use these helpers get an `adminPage` fixture: a browser
  * window logged in as site admin, separate from the visitor `page`.
  */
 import { test as base, expect } from '@playwright/test';
-import { ADMIN_STATE, USER_AGENT } from './env.js';
-import { siteUrl } from './urls.js';
+import { ADMIN_STATE, USER_AGENT, env } from './env.js';
+import { contextUrl, siteUrl } from './urls.js';
 
-const ROW = 'tr[id$="-category-generic-row-recaptchav3plugin"]';
+export const ROW = 'tr[id$="-category-generic-row-recaptchav3plugin"]';
 const TOGGLES = ['captchaOnLogin', 'captchaOnRegister', 'captchaOnLostPassword', 'enforceHostname'];
 const TEXT_FIELDS = ['siteKey', 'secretKey', 'scoreThreshold'];
 
@@ -23,17 +23,40 @@ export const test = base.extend({
 });
 export { expect };
 
-/**
- * Open the Plugins tab from the Administration page and return the plugin's row.
- *
- * @param {import('@playwright/test').Page} page
- */
-export async function openPluginRow(page) {
+/** Number of contexts on the site, disabled ones included, as core counts them. */
+export async function contextCount(page) {
+	const response = await page.request.get(`${env.baseUrl}/index.php/index/api/v1/contexts?count=1`);
+	expect(response.ok(), `contexts API HTTP ${response.status()}`).toBe(true);
+	return (await response.json()).itemsMax;
+}
+
+/** Open Administration → Site Settings → Plugins. */
+export async function openAdministrationPlugins(page) {
 	// Start from a blank page: a hash-only change would not reload an open admin page.
 	await page.goto('about:blank');
 	await page.goto(siteUrl('admin'));
 	await page.getByRole('link', { name: 'Site Settings' }).first().click();
 	await page.getByRole('tab', { name: 'Plugins' }).click();
+}
+
+/** Open the tested context's Website → Plugins. */
+export async function openContextPlugins(page) {
+	await page.goto('about:blank');
+	await page.goto(`${contextUrl('management', 'settings')}/website`);
+	await page.getByRole('tab', { name: 'Plugins' }).click();
+	await expect(page.locator('tr', { hasText: 'Generic Plugins' }).first()).toBeVisible({ timeout: 15_000 });
+}
+
+/**
+ * Open the plugin list that shows this plugin and return its row. Core hides
+ * the Administration Plugins tab on a single-context site.
+ */
+export async function openPluginRow(page) {
+	if ((await contextCount(page)) === 1) {
+		await openContextPlugins(page);
+	} else {
+		await openAdministrationPlugins(page);
+	}
 	const row = page.locator(ROW);
 	await expect(row).toBeVisible({ timeout: 15_000 });
 	return row;
@@ -61,7 +84,7 @@ export async function setPluginEnabledInPanel(page, enabled) {
 export async function openSettingsModal(page) {
 	const row = await openPluginRow(page);
 	await row.locator('a.show_extras').click();
-	await page.locator('[id^="component-grid-admin-plugins-adminplugingrid-category-generic-row-recaptchav3plugin-settings-button"]').click();
+	await page.locator('[id*="-category-generic-row-recaptchav3plugin-settings-button"]').click();
 	const form = page.locator('form#recaptchaV3SettingsForm');
 	await expect(form).toBeVisible({ timeout: 15_000 });
 	return form;

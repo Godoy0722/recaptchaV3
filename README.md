@@ -21,10 +21,12 @@ One plugin branch per PKP version. Each branch works unchanged in OJS, OMP and O
 ## Installation
 
 1. Copy this folder to `plugins/generic/recaptchaV3` in your installation.
-2. Log in as **site administrator** and go to **Administration → Site Settings → Plugins**.
+2. Log in as **site administrator** and open the plugin list:
+   - site with several contexts: **Administration → Site Settings → Plugins**;
+   - site with one context: the context's **Settings → Website → Plugins** (the application hides the Administration Plugins tab on a single-context site).
 3. Enable **reCAPTCHA v3**, then open its **Settings**.
 
-This is a **site plugin**: one set of settings covers the whole site, including every context. Only site administrators can see and change it: the application hides site plugins from context managers, and refuses their requests to turn it off.
+This is a **site plugin**: one set of settings covers the whole site, including every context. Only site administrators can see and change it: the application hides site plugins from context managers, and refuses their requests to turn it off. The plugin is listed in only one plugin list, the one shown above for your site, so it is not repeated in every context's list.
 
 ## Create a reCAPTCHA v3 key
 
@@ -127,7 +129,9 @@ The tests change the plugin settings through the settings form and restore a bas
 | `THEMES` | for `themes` | `bootstrap3,healthSciences` | theme plugin names to test |
 | `CORE_CAPTCHAS` | for `coreCaptcha` | `recaptcha,altcha` | the core captchas you turned on yourself in `[captcha]` (`recaptcha = On`, `altcha = On`, or both). Run another project first: the test setup reuses its saved admin session. Without a valid one, also turn off their login switch (`captcha_on_login`, `altcha_on_login`) so the setup can log in. Undo the changes afterwards |
 
-The `default` project includes three groups that drive the real admin panel (Administration → Site Settings → Plugins, the plugin's checkbox and its Settings modal) and then check the public pages:
+The `default` project includes groups that drive the real admin panel (the plugin list described in Installation, the plugin's checkbox and its Settings modal) and then check the public pages. The tests read the number of contexts and open the matching plugin list:
+
+- `visibility.spec.js` (V1–V2): on a multi-context site the plugin is listed in Administration and not in the context's plugin list (V1); on a single-context site the Administration Plugins tab is absent and the plugin is listed in the context (V2). Each runs only on its kind of site, so run the suite on one of each to cover both.
 
 - `panel.spec.js` (P1–P6): turning the plugin off and on, each form toggle, minimum score, secret key, hostname check, and invalid values refused by the modal.
 - `score.spec.js` (SC1–SC3): minimum scores from 0.1 to 1. Google's score for a test browser is not fixed, so each test first asks Google for a token and checks its score with the secret key, then expects "score at or above the minimum passes, lower is rejected". The measured scores are shown in the HTML report. Google usually gives a test browser 0.9, so rejections are seen at minimums above 0.9.

@@ -3,16 +3,17 @@
  */
 import { test, expect } from '@playwright/test';
 import { ADMIN_STATE, TEXT, USER_AGENT, env, testUser } from '../helpers/env.js';
-import { adminApi, applySettings, openPluginSettings, readSettingsForm, restoreBaseline, savePluginSettings } from '../helpers/admin.js';
+import { adminApi, applySettings, readSettingsForm, restoreBaseline, savePluginSettings } from '../helpers/admin.js';
 import { expectLoggedIn, fillLogin } from '../helpers/forms.js';
 import { contextUrl } from '../helpers/urls.js';
+import { openSettingsModal } from '../helpers/panel.js';
 
 test.describe('settings', () => {
 	test.use({ storageState: ADMIN_STATE });
 	test.afterEach(restoreBaseline);
 
 	test('S1 site admin opens plugin settings', async ({ page }) => {
-		const form = await openPluginSettings(page);
+		const form = await openSettingsModal(page);
 		await expect(form.locator('[name="siteKey"]')).toHaveValue(env.siteKey);
 		const secret = form.locator('[name="secretKey"]');
 		await expect(secret).toHaveAttribute('type', 'password');
@@ -25,14 +26,14 @@ test.describe('settings', () => {
 	});
 
 	test('S2 saved values are shown when the form is reopened', async ({ page }) => {
-		let form = await openPluginSettings(page);
+		let form = await openSettingsModal(page);
 		await form.locator('[name="scoreThreshold"]').fill('0.3');
 		await form.locator('[name="captchaOnLostPassword"]').uncheck();
 		await form.locator('[name="enforceHostname"]').check();
 		await form.locator('button[type="submit"]').first().click();
 		await expect(form).toBeHidden({ timeout: 15_000 });
 
-		form = await openPluginSettings(page);
+		form = await openSettingsModal(page);
 		await expect(form.locator('[name="siteKey"]')).toHaveValue(env.siteKey);
 		await expect(form.locator('[name="scoreThreshold"]')).toHaveValue('0.3');
 		await expect(form.locator('[name="captchaOnLostPassword"]')).not.toBeChecked();
@@ -92,7 +93,7 @@ test.describe('settings', () => {
 
 	test('S7 while the core captchas are off: the requirement is explained, no warning, Save enabled', async ({ page }) => {
 		test.skip(env.coreCaptchas.length > 0, 'a core captcha is on in this run');
-		const form = await openPluginSettings(page);
+		const form = await openSettingsModal(page);
 		await expect(form.getByText(TEXT.coreCaptchaRequirement)).toBeVisible();
 		for (const warning of Object.values(TEXT.coreCaptchaWarning)) {
 			await expect(form.getByText(warning)).toHaveCount(0);

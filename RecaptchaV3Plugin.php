@@ -3,8 +3,8 @@
 /**
  * @file plugins/generic/recaptchaV3/RecaptchaV3Plugin.php
  *
- * Copyright (c) 2014-2025 Simon Fraser University
- * Copyright (c) 2003-2025 John Willinsky
+ * Copyright (c) 2014-2026 Simon Fraser University
+ * Copyright (c) 2003-2026 John Willinsky
  * Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
  *
  * @class RecaptchaV3Plugin
@@ -91,6 +91,18 @@ class RecaptchaV3Plugin extends GenericPlugin
     public function isSitePlugin()
     {
         return true;
+    }
+
+    /**
+     * Show the plugin only in the plugin list a site admin can open: Administration
+     * on a site with several contexts, the context's list on a site with one.
+     */
+    public function getHideManagement()
+    {
+        if (Application::get()->getRequest()->getContext() === null) {
+            return false;
+        }
+        return app()->get('context')->getCount() !== 1;
     }
 
     /**

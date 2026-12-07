@@ -3,8 +3,8 @@
 /**
  * @file plugins/generic/recaptchaV3/tests/RecaptchaV3PluginTest.php
  *
- * Copyright (c) 2014-2025 Simon Fraser University
- * Copyright (c) 2003-2025 John Willinsky
+ * Copyright (c) 2014-2026 Simon Fraser University
+ * Copyright (c) 2003-2026 John Willinsky
  * Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
  *
  * @class RecaptchaV3PluginTest
@@ -352,6 +352,15 @@ class RecaptchaV3PluginTest extends PKPTestCase
         // 3.5 changed the site context id from 0 to null.
         $this->assertNull($this->plugin->getSettingsContextId());
         $this->assertSame(Application::SITE_CONTEXT_ID, $this->plugin->getSettingsContextId());
+    }
+
+    //
+    // Where the plugin is listed
+    //
+    public function testListedInAdministrationPluginList(): void
+    {
+        $this->assertNull($this->request->getContext());
+        $this->assertFalse($this->plugin->getHideManagement());
     }
 
     public function testVersionFileDeclaresSitewideLazyLoadPlugin(): void

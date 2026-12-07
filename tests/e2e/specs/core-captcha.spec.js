@@ -5,9 +5,10 @@
  */
 import { test, expect } from '@playwright/test';
 import { ADMIN_STATE, TEXT, USER_AGENT, env } from '../helpers/env.js';
-import { adminApi, openPluginSettings, readSettingsForm, savePluginSettings } from '../helpers/admin.js';
+import { adminApi, readSettingsForm, savePluginSettings } from '../helpers/admin.js';
 import { recaptchaRequests } from '../helpers/network.js';
 import { contextUrl } from '../helpers/urls.js';
+import { openSettingsModal } from '../helpers/panel.js';
 
 test.describe('core captcha', () => {
 	test.skip(!env.coreCaptchas.length, 'Turn on [captcha] recaptcha and/or altcha in config.inc.php yourself, then run with CORE_CAPTCHAS=recaptcha,altcha.');
@@ -23,7 +24,7 @@ test.describe('core captcha', () => {
 		await visitorContext.close();
 
 		const adminContext = await browser.newContext({ storageState: ADMIN_STATE, userAgent: USER_AGENT });
-		const form = await openPluginSettings(await adminContext.newPage());
+		const form = await openSettingsModal(await adminContext.newPage());
 		for (const name of env.coreCaptchas) {
 			await expect(form.getByText(TEXT.coreCaptchaWarning[name]), name).toBeVisible();
 		}
@@ -32,7 +33,7 @@ test.describe('core captcha', () => {
 
 	test('C2 the settings window explains the requirement and its Save button is disabled', async ({ browser }) => {
 		const adminContext = await browser.newContext({ storageState: ADMIN_STATE, userAgent: USER_AGENT });
-		const form = await openPluginSettings(await adminContext.newPage());
+		const form = await openSettingsModal(await adminContext.newPage());
 		await expect(form.getByText(TEXT.coreCaptchaRequirement)).toBeVisible();
 		const save = form.locator('button[type="submit"]').first();
 		await expect(save).toBeDisabled();
