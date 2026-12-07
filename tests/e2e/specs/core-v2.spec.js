@@ -5,9 +5,10 @@
  */
 import { test, expect } from '@playwright/test';
 import { ADMIN_STATE, TEXT, USER_AGENT, env } from '../helpers/env.js';
-import { adminApi, openPluginSettings, readSettingsForm, savePluginSettings } from '../helpers/admin.js';
+import { adminApi, readSettingsForm, savePluginSettings } from '../helpers/admin.js';
 import { recaptchaRequests } from '../helpers/network.js';
 import { contextUrl } from '../helpers/urls.js';
+import { openSettingsModal } from '../helpers/panel.js';
 
 test.describe('core v2', () => {
 	test.skip(!env.coreV2Enabled, 'Set [captcha] recaptcha = On in config.inc.php yourself, then run with CORE_V2_ENABLED=1.');
@@ -23,14 +24,14 @@ test.describe('core v2', () => {
 		await visitorContext.close();
 
 		const adminContext = await browser.newContext({ storageState: ADMIN_STATE, userAgent: USER_AGENT });
-		const form = await openPluginSettings(await adminContext.newPage());
+		const form = await openSettingsModal(await adminContext.newPage());
 		await expect(form.getByText(TEXT.coreV2Warning)).toBeVisible();
 		await adminContext.close();
 	});
 
 	test('C2 the settings window explains the requirement and its Save button is disabled', async ({ browser }) => {
 		const adminContext = await browser.newContext({ storageState: ADMIN_STATE, userAgent: USER_AGENT });
-		const form = await openPluginSettings(await adminContext.newPage());
+		const form = await openSettingsModal(await adminContext.newPage());
 		await expect(form.getByText(TEXT.coreV2Requirement)).toBeVisible();
 		const save = form.locator('button[type="submit"]').first();
 		await expect(save).toBeDisabled();

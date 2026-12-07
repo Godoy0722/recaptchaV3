@@ -154,23 +154,3 @@ export async function setPluginEnabled(enabled) {
 		await api.dispose();
 	}
 }
-
-/**
- * Open the plugin settings modal in the site admin UI.
- *
- * @param {import('@playwright/test').Page} page a page logged in as site admin
- * @return {Promise<import('@playwright/test').Locator>} the settings form
- */
-export async function openPluginSettings(page) {
-	// Start from a blank page: a hash-only change would not reload an already open admin page.
-	await page.goto('about:blank');
-	await page.goto(siteUrl('admin', 'settings') + '#plugins');
-	const row = page.locator('tr', { hasText: 'reCAPTCHA v3' }).first();
-	await expect(row).toBeVisible({ timeout: 15_000 });
-	await row.locator('a.show_extras').click();
-	const settingsLink = page.locator('[id^="component-grid-admin-plugins-adminplugingrid-category-generic-row-recaptchav3plugin-settings-button"]');
-	await settingsLink.click();
-	const form = page.locator('form#recaptchaV3SettingsForm');
-	await expect(form).toBeVisible({ timeout: 15_000 });
-	return form;
-}

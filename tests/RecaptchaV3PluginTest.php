@@ -3,8 +3,8 @@
 /**
  * @file plugins/generic/recaptchaV3/tests/RecaptchaV3PluginTest.php
  *
- * Copyright (c) 2014-2025 Simon Fraser University
- * Copyright (c) 2003-2025 John Willinsky
+ * Copyright (c) 2014-2026 Simon Fraser University
+ * Copyright (c) 2003-2026 John Willinsky
  * Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
  *
  * @class RecaptchaV3PluginTest
@@ -300,6 +300,14 @@ class RecaptchaV3PluginTest extends PKPTestCase {
 		$missing = array_diff(get_class_methods(RegistrationHandler::class), get_class_methods(RecaptchaV3RegistrationHandler::class));
 		$this->assertSame([], array_values($missing));
 		$this->assertSame(2, (new ReflectionMethod(RecaptchaV3RegistrationHandler::class, 'register'))->getNumberOfParameters());
+	}
+
+	//
+	// Where the plugin is listed
+	//
+	public function testListedInAdministrationPluginList(): void {
+		$this->assertNull($this->request->getContext());
+		$this->assertFalse($this->plugin->getHideManagement());
 	}
 
 	//
