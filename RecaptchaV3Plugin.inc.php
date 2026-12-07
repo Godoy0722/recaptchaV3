@@ -1,0 +1,300 @@
+<?php
+
+/**
+ * @file plugins/generic/recaptchaV3/RecaptchaV3Plugin.inc.php
+ *
+ * Copyright (c) 2014-2025 Simon Fraser University
+ * Copyright (c) 2003-2025 John Willinsky
+ * Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
+ *
+ * @class RecaptchaV3Plugin
+ *
+ * @ingroup plugins_generic_recaptchaV3
+ *
+ * @brief Protects login, registration and lost password with Google reCAPTCHA v3.
+ */
+
+import('lib.pkp.classes.core.JSONMessage');
+import('lib.pkp.classes.linkAction.LinkAction');
+import('lib.pkp.classes.linkAction.request.AjaxModal');
+import('lib.pkp.classes.plugins.GenericPlugin');
+import('plugins.generic.recaptchaV3.classes.RecaptchaV3Config');
+import('plugins.generic.recaptchaV3.classes.RecaptchaV3KeyCheck');
+import('plugins.generic.recaptchaV3.classes.RecaptchaV3Result');
+import('plugins.generic.recaptchaV3.classes.RecaptchaV3Verifier');
+
+class RecaptchaV3Plugin extends GenericPlugin {
+	public const TOKEN_FIELD = 'g-recaptcha-response';
+
+	public const API_URL = 'https://www.recaptcha.net/recaptcha/api.js';
+
+	/** @var RecaptchaV3Config|null */
+	private $config = null;
+
+	/** @var RecaptchaV3Verifier|null */
+	private $verifier = null;
+
+	/** @var RecaptchaV3Result[] keyed by action */
+	private $resultsByAction = [];
+
+	/**
+	 * @copydoc Plugin::register()
+	 *
+	 * @param null|mixed $mainContextId
+	 */
+	public function register($category, $path, $mainContextId = null) {
+		$success = parent::register($category, $path, $mainContextId);
+		if (!$success || !$this->getEnabled()) {
+			return $success;
+		}
+
+		$config = $this->getConfig();
+		if ($config->isActive()) {
+			HookRegistry::register('TemplateManager::display', [$this, 'callbackTemplateDisplay']);
+			HookRegistry::register('LoadHandler', [$this, 'callbackLoadHandler']);
+		} elseif ($config->isCoreV2Enabled()) {
+			error_log(__('plugins.generic.recaptchaV3.log.inactiveWhileCoreV2'));
+		}
+
+		return $success;
+	}
+
+	/**
+	 * @copydoc Plugin::getDisplayName()
+	 */
+	public function getDisplayName() {
+		return __('plugins.generic.recaptchaV3.displayName');
+	}
+
+	/**
+	 * @copydoc Plugin::getDescription()
+	 */
+	public function getDescription() {
+		return __('plugins.generic.recaptchaV3.description');
+	}
+
+	/**
+	 * @copydoc Plugin::isSitePlugin()
+	 */
+	public function isSitePlugin() {
+		return true;
+	}
+
+	/**
+	 * Context id under which the plugin settings are stored.
+	 */
+	public function getSettingsContextId() {
+		return CONTEXT_SITE;
+	}
+
+	/**
+	 * @copydoc Plugin::getActions()
+	 */
+	public function getActions($request, $actionArgs) {
+		$router = $request->getRouter();
+		return array_merge(
+			$this->getEnabled() ? [
+				new LinkAction(
+					'settings',
+					new AjaxModal(
+						$router->url($request, null, null, 'manage', null, ['verb' => 'settings', 'plugin' => $this->getName(), 'category' => 'generic']),
+						$this->getDisplayName()
+					),
+					__('manager.plugins.settings'),
+					null
+				),
+			] : [],
+			parent::getActions($request, $actionArgs)
+		);
+	}
+
+	/**
+	 * @copydoc Plugin::manage()
+	 */
+	public function manage($args, $request) {
+		if ($request->getUserVar('verb') !== 'settings') {
+			return parent::manage($args, $request);
+		}
+
+		$this->import('RecaptchaV3SettingsForm');
+		$form = new RecaptchaV3SettingsForm($this);
+		if ($request->getUserVar('save')) {
+			$form->readInputData();
+			if ($form->validate()) {
+				$form->execute();
+				return new JSONMessage(true);
+			}
+		} else {
+			$form->initData();
+		}
+
+		return new JSONMessage(true, $form->fetch($request));
+	}
+
+	/**
+	 * The URLs the protected forms post to, so the browser script can find them.
+	 *
+	 * @return array[] [['action' => string, 'url' => string], ...]
+	 */
+	public function getProtectedFormUrls(PKPRequest $request): array {
+		$urls = [
+			['action' => RecaptchaV3Config::ACTION_LOGIN, 'url' => $request->url(null, 'login', 'signIn')],
+			['action' => RecaptchaV3Config::ACTION_REGISTER, 'url' => $request->url(null, 'user', 'register')],
+			['action' => RecaptchaV3Config::ACTION_LOST_PASSWORD, 'url' => $request->url(null, 'login', 'requestResetPassword')],
+		];
+
+		$config = $this->getConfig();
+		return array_values(array_filter($urls, function ($form) use ($config) {
+			return $config->isProtected($form['action']);
+		}));
+	}
+
+	/**
+	 * Add the form script to every frontend page, because themes can show a
+	 * login form anywhere (header, footer, modal). The script loads Google's
+	 * api.js only when a visitor starts using a protected form.
+	 *
+	 * @param string $hookName TemplateManager::display
+	 * @param array $params [TemplateManager, template]
+	 */
+	public function callbackTemplateDisplay(string $hookName, array $params): bool {
+		$templateMgr = $params[0];
+		$request = Application::get()->getRequest();
+		if (!($request->getRouter() instanceof PKPPageRouter)) {
+			return false;
+		}
+		$protectedForms = $this->getProtectedFormUrls($request);
+		if (!$protectedForms) {
+			return false;
+		}
+
+		$config = $this->getConfig();
+		$browserConfig = json_encode(
+			[
+				'siteKey' => $config->getSiteKey(),
+				'tokenField' => self::TOKEN_FIELD,
+				'apiUrl' => self::API_URL . '?render=' . rawurlencode($config->getSiteKey()),
+				'forms' => $protectedForms,
+			],
+			JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES
+		);
+
+		$templateMgr->addJavaScript('recaptchaV3Config', 'window.pkpRecaptchaV3 = ' . $browserConfig . ';', [
+			'inline' => true,
+			'contexts' => ['frontend'],
+		]);
+
+		$templateMgr->addJavaScript('recaptchaV3Form', $request->getBaseUrl() . '/' . $this->getPluginPath() . '/js/recaptchaV3.js', [
+			'contexts' => ['frontend'],
+		]);
+
+		return false;
+	}
+
+	/**
+	 * Verify the request's token for an action. The result is kept because
+	 * Google accepts each token only once.
+	 */
+	public function verifyRequest(PKPRequest $request, string $action): RecaptchaV3Result {
+		if (isset($this->resultsByAction[$action])) {
+			return $this->resultsByAction[$action];
+		}
+
+		$result = $this->getVerifier()->verify(
+			$request->getUserVar(self::TOKEN_FIELD),
+			$action,
+			$request->getRemoteAddr(),
+			$request->getServerHost(null, false)
+		);
+
+		// Only problems an admin can fix are logged (and Google's over-quota notice), never bot failures.
+		if ($result->isServerSideProblem() || ($result->passed() && $result->getErrorCodes())) {
+			error_log(__('plugins.generic.recaptchaV3.log.verificationProblem', [
+				'reason' => $result->getReason(),
+				'errorCodes' => implode(',', $result->getErrorCodes()),
+			]));
+		}
+
+		return $this->resultsByAction[$action] = $result;
+	}
+
+	/**
+	 * Route the protected operations to our handlers, which check the token first.
+	 *
+	 * @param string $hookName LoadHandler
+	 * @param array $params [&$page, &$op, &$sourceFile]
+	 */
+	public function callbackLoadHandler(string $hookName, array $params): bool {
+		$handlerClass = $this->getHandlerClass((string) $params[0], (string) $params[1]);
+		if ($handlerClass === null) {
+			return false;
+		}
+
+		// The router creates the handler from HANDLER_CLASS, as the core pages/<page>/index.php would.
+		import('plugins.generic.recaptchaV3.pages.' . $handlerClass);
+		define('HANDLER_CLASS', $handlerClass);
+		return true;
+	}
+
+	/**
+	 * The handler that replaces core's for a protected operation.
+	 *
+	 * @return string|null handler class name, or null to leave the operation to core
+	 */
+	public function getHandlerClass(string $page, string $op) {
+		$config = $this->getConfig();
+		if ($page === 'login') {
+			if (($op === 'signIn' && $config->isProtected(RecaptchaV3Config::ACTION_LOGIN))
+				|| ($op === 'requestResetPassword' && $config->isProtected(RecaptchaV3Config::ACTION_LOST_PASSWORD))) {
+				return 'RecaptchaV3LoginHandler';
+			}
+		} elseif ($page === 'user' && in_array($op, ['register', 'registerUser'], true) && $config->isProtected(RecaptchaV3Config::ACTION_REGISTER)) {
+			return 'RecaptchaV3RegistrationHandler';
+		}
+		return null;
+	}
+
+	public function getVerifier(): RecaptchaV3Verifier {
+		if ($this->verifier === null) {
+			$this->verifier = new RecaptchaV3Verifier(Application::get()->getHttpClient(), $this->getConfig());
+		}
+		return $this->verifier;
+	}
+
+	public function getKeyCheck(): RecaptchaV3KeyCheck {
+		return new RecaptchaV3KeyCheck(Application::get()->getHttpClient());
+	}
+
+	/**
+	 * @internal Tests only.
+	 */
+	public function setVerifier(RecaptchaV3Verifier $verifier): void {
+		$this->verifier = $verifier;
+		$this->resultsByAction = [];
+	}
+
+	public function getConfig(): RecaptchaV3Config {
+		if ($this->config === null) {
+			$this->config = RecaptchaV3Config::fromPlugin($this);
+		}
+		return $this->config;
+	}
+
+	/**
+	 * @internal Tests only.
+	 */
+	public function setConfig(RecaptchaV3Config $config): void {
+		$this->config = $config;
+		$this->verifier = null;
+		$this->resultsByAction = [];
+	}
+
+	/**
+	 * Forget the cached configuration after the settings are saved.
+	 */
+	public function resetConfig(): void {
+		$this->config = null;
+		$this->verifier = null;
+		$this->resultsByAction = [];
+	}
+}

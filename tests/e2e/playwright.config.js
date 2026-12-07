@@ -30,7 +30,6 @@ export default defineConfig({
 		{ name: 'slow', testMatch: /slow\.spec\.js$/ },
 		{ name: 'coreV2', testMatch: /core-v2\.spec\.js$/ },
 		{ name: 'themes', testMatch: /themes\.spec\.js$/ },
-		{ name: 'altcha', testMatch: /altcha\.spec\.js$/ },
 		{ name: 'manager', testMatch: /permissions\.spec\.js$/ },
 	],
 });

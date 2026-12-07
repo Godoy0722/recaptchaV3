@@ -36,7 +36,6 @@ export const env = {
 	phpErrorLog: e.PHP_ERROR_LOG || '',
 	themes: (e.THEMES || '').split(',').map((t) => t.trim()).filter(Boolean),
 	coreV2Enabled: e.CORE_V2_ENABLED === '1',
-	altchaEnabled: e.ALTCHA_ENABLED === '1',
 };
 
 /** Fail fast with a clear message when a required variable is missing. */
@@ -58,7 +57,7 @@ export function requireEnv() {
 /** Messages the tests look for (English UI). */
 export const TEXT = {
 	captchaError: 'You must complete the validation check used to prevent spam submissions.',
-	loginError: 'Invalid username/email or password.',
+	loginError: 'Invalid username or password. Please try again.',
 	lostPasswordSent: 'A confirmation has been sent to your email address',
 	registered: 'Registration complete',
 	passwordsDoNotMatch: 'The passwords do not match.',

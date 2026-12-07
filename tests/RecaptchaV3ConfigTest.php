@@ -12,220 +12,191 @@
  * @brief Tests for the plugin settings value object.
  */
 
-namespace APP\plugins\generic\recaptchaV3\tests;
-
-use APP\plugins\generic\recaptchaV3\classes\RecaptchaV3Config;
-use APP\plugins\generic\recaptchaV3\RecaptchaV3Plugin;
-use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\DataProvider;
-use PKP\tests\PKPTestCase;
+import('lib.pkp.tests.PKPTestCase');
+require_once(__DIR__ . '/ConfigFixture.php');
+import('plugins.generic.recaptchaV3.classes.RecaptchaV3Config');
+import('plugins.generic.recaptchaV3.RecaptchaV3Plugin');
 
 /**
- * @covers \APP\plugins\generic\recaptchaV3\classes\RecaptchaV3Config
+ * @covers RecaptchaV3Config
  */
-#[CoversClass(RecaptchaV3Config::class)]
-class RecaptchaV3ConfigTest extends PKPTestCase
-{
-    use ConfigFixture;
+class RecaptchaV3ConfigTest extends PKPTestCase {
+	use ConfigFixture;
 
-    private const ALL_ACTIONS = [
-        RecaptchaV3Config::ACTION_LOGIN,
-        RecaptchaV3Config::ACTION_REGISTER,
-        RecaptchaV3Config::ACTION_LOST_PASSWORD,
-    ];
+	private const ALL_ACTIONS = [
+		RecaptchaV3Config::ACTION_LOGIN,
+		RecaptchaV3Config::ACTION_REGISTER,
+		RecaptchaV3Config::ACTION_LOST_PASSWORD,
+	];
 
-    public function testActiveWithValidSettings(): void
-    {
-        $config = RecaptchaV3Config::fromArray(self::validSettings(), false);
-        $this->assertTrue($config->isActive());
-        $this->assertSame('site-key', $config->getSiteKey());
-        $this->assertSame('secret-key', $config->getSecretKey());
-        $this->assertSame(0.5, $config->getThreshold());
-    }
+	public function testActiveWithValidSettings(): void {
+		$config = RecaptchaV3Config::fromArray(self::validSettings(), false);
+		$this->assertTrue($config->isActive());
+		$this->assertSame('site-key', $config->getSiteKey());
+		$this->assertSame('secret-key', $config->getSecretKey());
+		$this->assertSame(0.5, $config->getThreshold());
+	}
 
-    public static function emptyKeyProvider(): array
-    {
-        return [
-            'empty string' => [''],
-            'whitespace' => ['   '],
-            'missing' => [null],
-        ];
-    }
+	public static function emptyKeyProvider(): array {
+		return [
+			'empty string' => [''],
+			'whitespace' => ['   '],
+			'missing' => [null],
+		];
+	}
 
-    /**
-     * @dataProvider emptyKeyProvider
-     */
-    #[DataProvider('emptyKeyProvider')]
-    public function testInactiveWhenSiteKeyEmpty(?string $siteKey): void
-    {
-        $config = self::makeConfig([RecaptchaV3Config::SETTING_SITE_KEY => $siteKey]);
-        $this->assertFalse($config->isActive());
-    }
+	/**
+	 * @dataProvider emptyKeyProvider
+	 */
+	public function testInactiveWhenSiteKeyEmpty(?string $siteKey): void {
+		$config = self::makeConfig([RecaptchaV3Config::SETTING_SITE_KEY => $siteKey]);
+		$this->assertFalse($config->isActive());
+	}
 
-    /**
-     * @dataProvider emptyKeyProvider
-     */
-    #[DataProvider('emptyKeyProvider')]
-    public function testInactiveWhenSecretKeyEmpty(?string $secretKey): void
-    {
-        $config = self::makeConfig([RecaptchaV3Config::SETTING_SECRET_KEY => $secretKey]);
-        $this->assertFalse($config->isActive());
-    }
+	/**
+	 * @dataProvider emptyKeyProvider
+	 */
+	public function testInactiveWhenSecretKeyEmpty(?string $secretKey): void {
+		$config = self::makeConfig([RecaptchaV3Config::SETTING_SECRET_KEY => $secretKey]);
+		$this->assertFalse($config->isActive());
+	}
 
-    public function testKeysAreTrimmed(): void
-    {
-        $config = self::makeConfig([
-            RecaptchaV3Config::SETTING_SITE_KEY => '  site-key  ',
-            RecaptchaV3Config::SETTING_SECRET_KEY => "\tsecret-key\n",
-        ]);
-        $this->assertSame('site-key', $config->getSiteKey());
-        $this->assertSame('secret-key', $config->getSecretKey());
-    }
+	public function testKeysAreTrimmed(): void {
+		$config = self::makeConfig([
+			RecaptchaV3Config::SETTING_SITE_KEY => '  site-key  ',
+			RecaptchaV3Config::SETTING_SECRET_KEY => "\tsecret-key\n",
+		]);
+		$this->assertSame('site-key', $config->getSiteKey());
+		$this->assertSame('secret-key', $config->getSecretKey());
+	}
 
-    public function testInactiveWhenCoreV2AlsoEnabled(): void
-    {
-        $config = RecaptchaV3Config::fromArray(self::validSettings(), true);
-        $this->assertFalse($config->isActive());
-        $this->assertTrue($config->isCoreV2Enabled());
-        foreach (self::ALL_ACTIONS as $action) {
-            $this->assertFalse($config->isProtected($action), $action);
-        }
-    }
+	public function testInactiveWhenCoreV2AlsoEnabled(): void {
+		$config = RecaptchaV3Config::fromArray(self::validSettings(), true);
+		$this->assertFalse($config->isActive());
+		$this->assertTrue($config->isCoreV2Enabled());
+		foreach (self::ALL_ACTIONS as $action) {
+			$this->assertFalse($config->isProtected($action), $action);
+		}
+	}
 
-    public function testEmptySettingsAreInactive(): void
-    {
-        $config = RecaptchaV3Config::fromArray([], false);
-        $this->assertFalse($config->isActive());
-        $this->assertSame(0.5, $config->getThreshold());
-        foreach (self::ALL_ACTIONS as $action) {
-            $this->assertFalse($config->isProtected($action), $action);
-        }
-    }
+	public function testEmptySettingsAreInactive(): void {
+		$config = RecaptchaV3Config::fromArray([], false);
+		$this->assertFalse($config->isActive());
+		$this->assertSame(0.5, $config->getThreshold());
+		foreach (self::ALL_ACTIONS as $action) {
+			$this->assertFalse($config->isProtected($action), $action);
+		}
+	}
 
-    public static function toggleProvider(): array
-    {
-        return [
-            'bool true' => [true, true],
-            'int 1' => [1, true],
-            'string 1' => ['1', true],
-            'bool false' => [false, false],
-            'int 0' => [0, false],
-            'string 0' => ['0', false],
-            'empty string' => ['', false],
-            'null' => [null, false],
-            'garbage' => ['banana', false],
-            'array' => [[], false],
-        ];
-    }
+	public static function toggleProvider(): array {
+		return [
+			'bool true' => [true, true],
+			'int 1' => [1, true],
+			'string 1' => ['1', true],
+			'bool false' => [false, false],
+			'int 0' => [0, false],
+			'string 0' => ['0', false],
+			'empty string' => ['', false],
+			'null' => [null, false],
+			'garbage' => ['banana', false],
+			'array' => [[], false],
+		];
+	}
 
-    /**
-     * @dataProvider toggleProvider
-     */
-    #[DataProvider('toggleProvider')]
-    public function testToggleParsing($value, bool $expected): void
-    {
-        $settings = self::validSettings();
-        $settings[RecaptchaV3Config::SETTING_CAPTCHA_ON_LOGIN] = $value;
-        $config = RecaptchaV3Config::fromArray($settings, false);
-        $this->assertSame($expected, $config->isProtected(RecaptchaV3Config::ACTION_LOGIN));
-    }
+	/**
+	 * @dataProvider toggleProvider
+	 */
+	public function testToggleParsing($value, bool $expected): void {
+		$settings = self::validSettings();
+		$settings[RecaptchaV3Config::SETTING_CAPTCHA_ON_LOGIN] = $value;
+		$config = RecaptchaV3Config::fromArray($settings, false);
+		$this->assertSame($expected, $config->isProtected(RecaptchaV3Config::ACTION_LOGIN));
+	}
 
-    public static function thresholdProvider(): array
-    {
-        return [
-            'default' => [0.5, 0.5],
-            'float' => [0.7, 0.7],
-            'numeric string' => ['0.7', 0.7],
-            'int zero' => [0, 0.0],
-            'int one' => [1, 1.0],
-            'small' => [0.15, 0.15],
-            'non numeric' => ['abc', 0.5],
-            'negative' => [-0.1, 0.5],
-            'above one' => [1.01, 0.5],
-            'empty string' => ['', 0.5],
-            'null' => [null, 0.5],
-            'numeric prefix' => ['0.5abc', 0.5],
-            'NAN' => [NAN, 0.5],
-            'INF' => [INF, 0.5],
-        ];
-    }
+	public static function thresholdProvider(): array {
+		return [
+			'default' => [0.5, 0.5],
+			'float' => [0.7, 0.7],
+			'numeric string' => ['0.7', 0.7],
+			'int zero' => [0, 0.0],
+			'int one' => [1, 1.0],
+			'small' => [0.15, 0.15],
+			'non numeric' => ['abc', 0.5],
+			'negative' => [-0.1, 0.5],
+			'above one' => [1.01, 0.5],
+			'empty string' => ['', 0.5],
+			'null' => [null, 0.5],
+			'numeric prefix' => ['0.5abc', 0.5],
+			'NAN' => [NAN, 0.5],
+			'INF' => [INF, 0.5],
+		];
+	}
 
-    /**
-     * @dataProvider thresholdProvider
-     */
-    #[DataProvider('thresholdProvider')]
-    public function testThresholdParsing($value, float $expected): void
-    {
-        $settings = self::validSettings();
-        $settings[RecaptchaV3Config::SETTING_SCORE_THRESHOLD] = $value;
-        $config = RecaptchaV3Config::fromArray($settings, false);
-        $this->assertSame($expected, $config->getThreshold());
-    }
+	/**
+	 * @dataProvider thresholdProvider
+	 */
+	public function testThresholdParsing($value, float $expected): void {
+		$settings = self::validSettings();
+		$settings[RecaptchaV3Config::SETTING_SCORE_THRESHOLD] = $value;
+		$config = RecaptchaV3Config::fromArray($settings, false);
+		$this->assertSame($expected, $config->getThreshold());
+	}
 
-    public static function perActionProvider(): array
-    {
-        return [
-            'login off' => [RecaptchaV3Config::SETTING_CAPTCHA_ON_LOGIN, RecaptchaV3Config::ACTION_LOGIN],
-            'register off' => [RecaptchaV3Config::SETTING_CAPTCHA_ON_REGISTER, RecaptchaV3Config::ACTION_REGISTER],
-            'lost password off' => [RecaptchaV3Config::SETTING_CAPTCHA_ON_LOST_PASSWORD, RecaptchaV3Config::ACTION_LOST_PASSWORD],
-        ];
-    }
+	public static function perActionProvider(): array {
+		return [
+			'login off' => [RecaptchaV3Config::SETTING_CAPTCHA_ON_LOGIN, RecaptchaV3Config::ACTION_LOGIN],
+			'register off' => [RecaptchaV3Config::SETTING_CAPTCHA_ON_REGISTER, RecaptchaV3Config::ACTION_REGISTER],
+			'lost password off' => [RecaptchaV3Config::SETTING_CAPTCHA_ON_LOST_PASSWORD, RecaptchaV3Config::ACTION_LOST_PASSWORD],
+		];
+	}
 
-    /**
-     * @dataProvider perActionProvider
-     */
-    #[DataProvider('perActionProvider')]
-    public function testIsProtectedPerAction(string $setting, string $disabledAction): void
-    {
-        $config = self::makeConfig([$setting => false]);
-        foreach (self::ALL_ACTIONS as $action) {
-            $this->assertSame($action !== $disabledAction, $config->isProtected($action), $action);
-        }
-    }
+	/**
+	 * @dataProvider perActionProvider
+	 */
+	public function testIsProtectedPerAction(string $setting, string $disabledAction): void {
+		$config = self::makeConfig([$setting => false]);
+		foreach (self::ALL_ACTIONS as $action) {
+			$this->assertSame($action !== $disabledAction, $config->isProtected($action), $action);
+		}
+	}
 
-    public function testMissingToggleMeansOff(): void
-    {
-        $config = self::makeConfig([RecaptchaV3Config::SETTING_CAPTCHA_ON_LOST_PASSWORD => null]);
-        $this->assertFalse($config->isProtected(RecaptchaV3Config::ACTION_LOST_PASSWORD));
-    }
+	public function testMissingToggleMeansOff(): void {
+		$config = self::makeConfig([RecaptchaV3Config::SETTING_CAPTCHA_ON_LOST_PASSWORD => null]);
+		$this->assertFalse($config->isProtected(RecaptchaV3Config::ACTION_LOST_PASSWORD));
+	}
 
-    public function testIsProtectedUnknownAction(): void
-    {
-        $config = self::makeConfig();
-        $this->assertFalse($config->isProtected('submit'));
-        $this->assertFalse($config->isProtected(''));
-    }
+	public function testIsProtectedUnknownAction(): void {
+		$config = self::makeConfig();
+		$this->assertFalse($config->isProtected('submit'));
+		$this->assertFalse($config->isProtected(''));
+	}
 
-    public function testEnforceHostnameParsing(): void
-    {
-        $this->assertTrue(self::makeConfig([RecaptchaV3Config::SETTING_ENFORCE_HOSTNAME => true])->enforcesHostname());
-        $this->assertFalse(self::makeConfig()->enforcesHostname());
-    }
+	public function testEnforceHostnameParsing(): void {
+		$this->assertTrue(self::makeConfig([RecaptchaV3Config::SETTING_ENFORCE_HOSTNAME => true])->enforcesHostname());
+		$this->assertFalse(self::makeConfig()->enforcesHostname());
+	}
 
-    public function testFromPluginReadsSiteContextSettings(): void
-    {
-        $plugin = $this->mockPlugin(self::validSettings());
-        $plugin->expects($this->exactly(count(RecaptchaV3Config::SETTING_NAMES)))->method('getSetting');
-        $config = $this->withCoreRecaptcha(false, fn () => RecaptchaV3Config::fromPlugin($plugin));
-        $this->assertTrue($config->isActive());
-    }
+	public function testFromPluginReadsSiteContextSettings(): void {
+		$plugin = $this->mockPlugin(self::validSettings());
+		$plugin->expects($this->exactly(count(RecaptchaV3Config::SETTING_NAMES)))->method('getSetting');
+		$config = $this->withCoreRecaptcha(false, function () use ($plugin) { return RecaptchaV3Config::fromPlugin($plugin); });
+		$this->assertTrue($config->isActive());
+	}
 
-    public function testFromPluginReadsCoreRecaptchaFlag(): void
-    {
-        $plugin = $this->mockPlugin(self::validSettings());
-        $config = $this->withCoreRecaptcha(true, fn () => RecaptchaV3Config::fromPlugin($plugin));
-        $this->assertTrue($config->isCoreV2Enabled());
-        $this->assertFalse($config->isActive());
-    }
+	public function testFromPluginReadsCoreRecaptchaFlag(): void {
+		$plugin = $this->mockPlugin(self::validSettings());
+		$config = $this->withCoreRecaptcha(true, function () use ($plugin) { return RecaptchaV3Config::fromPlugin($plugin); });
+		$this->assertTrue($config->isCoreV2Enabled());
+		$this->assertFalse($config->isActive());
+	}
 
-    private function mockPlugin(array $settings): RecaptchaV3Plugin
-    {
-        $plugin = $this->createMock(RecaptchaV3Plugin::class);
-        $plugin->method('getSettingsContextId')->willReturn(0);
-        $plugin->method('getSetting')->willReturnCallback(function ($contextId, $name) use ($settings) {
-            $this->assertSame(0, $contextId);
-            return $settings[$name] ?? null;
-        });
-        return $plugin;
-    }
+	private function mockPlugin(array $settings): RecaptchaV3Plugin {
+		$plugin = $this->createMock(RecaptchaV3Plugin::class);
+		$plugin->method('getSettingsContextId')->willReturn(0);
+		$plugin->method('getSetting')->willReturnCallback(function ($contextId, $name) use ($settings) {
+			$this->assertSame(0, $contextId);
+			return $settings[$name] ?? null;
+		});
+		return $plugin;
+	}
 }
