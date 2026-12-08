@@ -1,8 +1,8 @@
 /**
  * @file plugins/generic/recaptchaV3/js/recaptchaV3.js
  *
- * Copyright (c) 2014-2025 Simon Fraser University
- * Copyright (c) 2003-2025 John Willinsky
+ * Copyright (c) 2014-2026 Simon Fraser University
+ * Copyright (c) 2003-2026 John Willinsky
  * Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
  *
  * Adds a reCAPTCHA v3 token to the login, registration and lost password
