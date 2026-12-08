@@ -1,8 +1,8 @@
 /**
  * @file plugins/generic/recaptchaV3/js/recaptchaV3KeyCheck.js
  *
- * Copyright (c) 2014-2025 Simon Fraser University
- * Copyright (c) 2003-2025 John Willinsky
+ * Copyright (c) 2014-2026 Simon Fraser University
+ * Copyright (c) 2003-2026 John Willinsky
  * Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
  *
  * Key check in the settings form. Before each save, the browser asks Google
