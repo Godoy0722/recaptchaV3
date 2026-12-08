@@ -15,7 +15,7 @@ One plugin branch per PKP version. Each branch works unchanged in OJS, OMP and O
 | Branch | Applications | Minimum PHP |
 |---|---|---|
 | `stable-3_3_0` | OJS, OMP, OPS 3.3 | 7.3 |
-| `stable-3_4_0` | OJS, OMP, OPS 3.4 | 8.0.2 |
+| `stable-3_4_0` | OJS, OMP, OPS 3.4 | 8.1 |
 | `stable-3_5_0` | OJS, OMP, OPS 3.5 | 8.2 |
 
 ## Installation
@@ -91,7 +91,7 @@ Start with `0.5`, Google's recommendation. During the first week, watch the scor
 php lib/pkp/lib/vendor/bin/phpunit --stderr -c lib/pkp/tests/phpunit.xml plugins/generic/recaptchaV3/tests
 ```
 
-`--stderr` is needed: the tests start sessions, and PHP refuses to configure a session after PHPUnit has printed to standard output. Use a PHP version the application supports (8.0.2+ for 3.4).
+`--stderr` is needed: the tests start sessions, and PHP refuses to configure a session after PHPUnit has printed to standard output. Use a PHP version the application supports (8.1+ for 3.4).
 
 ### JavaScript unit tests
 
