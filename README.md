@@ -6,7 +6,7 @@ Protects three public forms with invisible, score-based [Google reCAPTCHA v3](ht
 - **Registration** (`user/register`)
 - **Lost password** (`login/requestResetPassword`)
 
-It replaces the reCAPTCHA v2 checkbox that ships with the application. Users see no checkbox: when they submit a form, the browser asks Google for a token, and the server checks it **before** any password check, account lookup or email. On registration, a request without a valid token gets only the captcha error, so it cannot find out whether an email address or username is already registered.
+It replaces built-in legacy reCAPTCHA v2 support in OJS/OMP/OPS 3.3, 3.4, and 3.5. Users see no checkbox: when they submit a form, the browser asks Google for a token, and the server checks it **before** any password check, account lookup or email. On registration, a request without a valid token gets only the captcha error, so it cannot find out whether an email address or username is already registered.
 
 ## Supported versions
 
@@ -20,11 +20,12 @@ One plugin branch per PKP version. Each branch works unchanged in OJS, OMP and O
 
 ## Installation
 
-1. Copy this folder to `plugins/generic/recaptchaV3` in your installation.
-2. Log in as **site administrator** and open the plugin list:
+1. Disable built-in reCAPTCHA v2 in `config.inc.php` (see [The one requirement outside the plugin](#the-one-requirement-outside-the-plugin)).
+2. Copy this folder to `plugins/generic/recaptchaV3` in your installation.
+3. Log in as **site administrator** and open the plugin list:
    - site with several contexts: **Administration → Site Settings → Plugins**;
    - site with one context: the context's **Settings → Website → Plugins** (the application hides the Administration Plugins tab on a single-context site).
-3. Enable **reCAPTCHA v3**, then open its **Settings**.
+4. Enable **reCAPTCHA v3**, then open its **Settings**.
 
 This is a **site plugin**: one set of settings covers the whole site, including every context. Only site administrators can see and change it: the application hides site plugins from context managers, and refuses their requests to turn it off. The plugin is listed in only one plugin list, the one shown above for your site, so it is not repeated in every context's list.
 
